@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eaf34c20fa534019b68af55a6c401a68, type: 3}
+  m_Name: 61_Garden of Eden
+  m_EditorClassIdentifier: Assembly-CSharp::ItemSO
+  itemId: 61
+  itemName: Garden of Eden
+  rarity: 2
+  tags: 040000000600000008000000
+  effects:
+  - rid: 7600000000000006100
+  - rid: 7600000000000006101
+  - rid: 7600000000000006102
+  - rid: 7600000000000006103
+  - rid: 7600000000000006104
+  references:
+    version: 2
+    RefIds:
+    - rid: 7600000000000006100
+      type: {class: GardenOfEdenEffect, ns: , asm: Assembly-CSharp}
+      data: {}
+    - rid: 7600000000000006101
+      type: {class: StatModifierEffect, ns: , asm: Assembly-CSharp}
+      data:
+        statType: 18
+        amount: 0.1
+    - rid: 7600000000000006102
+      type: {class: StatModifierEffect, ns: , asm: Assembly-CSharp}
+      data:
+        statType: 0
+        amount: 300
+    - rid: 7600000000000006103
+      type: {class: StatModifierEffect, ns: , asm: Assembly-CSharp}
+      data:
+        statType: 17
+        amount: 0.01
+    - rid: 7600000000000006104
+      type: {class: StatModifierEffect, ns: , asm: Assembly-CSharp}
+      data:
+        statType: 61
+        amount: 0.2

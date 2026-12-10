@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eaf34c20fa534019b68af55a6c401a68, type: 3}
+  m_Name: 36_5ive star
+  m_EditorClassIdentifier: Assembly-CSharp::ItemSO
+  itemId: 36
+  itemName: 5ive star
+  rarity: 1
+  tags: 0b00000009000000
+  effects:
+  - rid: 4187415448419050005
+  references:
+    version: 2
+    RefIds:
+    - rid: 4187415448419050005
+      type: {class: FiveStarEffect, ns: , asm: Assembly-CSharp}
+      data: {}

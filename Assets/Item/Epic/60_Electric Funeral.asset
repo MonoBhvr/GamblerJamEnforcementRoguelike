@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eaf34c20fa534019b68af55a6c401a68, type: 3}
+  m_Name: 60_Electric Funeral
+  m_EditorClassIdentifier: Assembly-CSharp::ItemSO
+  itemId: 60
+  itemName: Electric Funeral
+  rarity: 2
+  tags: 020000000500000007000000
+  effects:
+  - rid: 7600000000000006000
+  - rid: 7600000000000006001
+  - rid: 7600000000000006002
+  - rid: 7600000000000006003
+  references:
+    version: 2
+    RefIds:
+    - rid: 7600000000000006000
+      type: {class: ElectricFuneralEffect, ns: , asm: Assembly-CSharp}
+      data: {}
+    - rid: 7600000000000006001
+      type: {class: StatModifierEffect, ns: , asm: Assembly-CSharp}
+      data:
+        statType: 4
+        amount: 0.15
+    - rid: 7600000000000006002
+      type: {class: StatModifierEffect, ns: , asm: Assembly-CSharp}
+      data:
+        statType: 1
+        amount: 0.15
+    - rid: 7600000000000006003
+      type: {class: StatModifierEffect, ns: , asm: Assembly-CSharp}
+      data:
+        statType: 62
+        amount: 0.05

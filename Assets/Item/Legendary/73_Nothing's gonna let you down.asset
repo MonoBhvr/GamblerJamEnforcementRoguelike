@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eaf34c20fa534019b68af55a6c401a68, type: 3}
+  m_Name: "73_Nothing's gonna let you down"
+  m_EditorClassIdentifier: Assembly-CSharp::ItemSO
+  itemId: 73
+  itemName: "Nothing's gonna let you down"
+  rarity: 3
+  tags: 0b00000006000000
+  replacementOnly: 1
+  effects:
+  - rid: 4187415448419042058
+  - rid: 4187415448419042059
+  - rid: 4187415448419042060
+  - rid: 4187415448419042061
+  - rid: 4187415448419042062
+  references:
+    version: 2
+    RefIds:
+    - rid: 4187415448419042058
+      type: {class: StatModifierEffect, ns: , asm: Assembly-CSharp}
+      data:
+        statType: 5
+        amount: 0.3
+    - rid: 4187415448419042059
+      type: {class: StatModifierEffect, ns: , asm: Assembly-CSharp}
+      data:
+        statType: 1
+        amount: 0.3
+    - rid: 4187415448419042060
+      type: {class: StatModifierEffect, ns: , asm: Assembly-CSharp}
+      data:
+        statType: 2
+        amount: 0.3
+    - rid: 4187415448419042061
+      type: {class: StatModifierEffect, ns: , asm: Assembly-CSharp}
+      data:
+        statType: 8
+        amount: 0.1
+    - rid: 4187415448419042062
+      type: {class: StatModifierEffect, ns: , asm: Assembly-CSharp}
+      data:
+        statType: 4
+        amount: 0.3

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e263c154b7cd4f1bad47ac8d38bf2b59, type: 3}
+  m_Name: IGNITE
+  m_EditorClassIdentifier: Assembly-CSharp::IGNITE
+  id: 1
+  resonanceLv: 0
+  sprites:
+  - {fileID: -129400915, guid: 88113811cde091f49bec6375d6db2bac, type: 3}
+  - {fileID: -1243251401, guid: 88113811cde091f49bec6375d6db2bac, type: 3}
+  - {fileID: -1611390506, guid: 88113811cde091f49bec6375d6db2bac, type: 3}
+  - {fileID: -1886328832, guid: 88113811cde091f49bec6375d6db2bac, type: 3}
+  - {fileID: 88133987, guid: 88113811cde091f49bec6375d6db2bac, type: 3}
+  - {fileID: -359408831, guid: 88113811cde091f49bec6375d6db2bac, type: 3}
+  - {fileID: 1521548104, guid: 88113811cde091f49bec6375d6db2bac, type: 3}
+  - {fileID: -152345391, guid: 88113811cde091f49bec6375d6db2bac, type: 3}
+  - {fileID: 633189468, guid: 88113811cde091f49bec6375d6db2bac, type: 3}
+  - {fileID: 2063837610, guid: 88113811cde091f49bec6375d6db2bac, type: 3}
+  - {fileID: 147980942, guid: 88113811cde091f49bec6375d6db2bac, type: 3}
+  - {fileID: 1399031630, guid: 88113811cde091f49bec6375d6db2bac, type: 3}

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eaf34c20fa534019b68af55a6c401a68, type: 3}
+  m_Name: 27_somnifacient
+  m_EditorClassIdentifier: Assembly-CSharp::ItemSO
+  itemId: 27
+  itemName: somnifacient
+  rarity: 0
+  icon: {fileID: -653825023, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  tags: 05000000
+  effects:
+  - rid: 4187415448419042025
+  references:
+    version: 2
+    RefIds:
+    - rid: 4187415448419042025
+      type: {class: StatModifierEffect, ns: , asm: Assembly-CSharp}
+      data:
+        statType: 58
+        amount: 0.02

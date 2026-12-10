@@ -1,0 +1,44 @@
+# Unity generated files
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Mm]emoryCaptures/
+UserSettings/
+
+# Unity IDE and generated solution files
+.vs/
+.idea/
+.gradle/
+ExportedObj/
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svclog
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Hidden files and folders, including local environment settings
+.*
+!.gitignore
+
+/Assets/RafaelMatos/
+/Assets/RafaelMatos.meta
+/Assets/ExAsset/
+/Assets/ExAsset.meta
+/Assets/ExAssets/
+/Assets/ExAssets.meta
+/Assets/_Recovery/
+/Assets/_Recovery.meta
+/ExAsset/
+/ExAsset.meta
+/ExAssets/
+/ExAssets.meta

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eaf34c20fa534019b68af55a6c401a68, type: 3}
+  m_Name: 50_Pill Overheal
+  m_EditorClassIdentifier: Assembly-CSharp::ItemSO
+  itemId: 50
+  itemName: Pill Overheal
+  rarity: 1
+  tags: 0800000005000000
+  effects:
+  - rid: 4187415448419050014
+  - rid: 4187415448419050015
+  references:
+    version: 2
+    RefIds:
+    - rid: 4187415448419050014
+      type: {class: FlagEffect, ns: , asm: Assembly-CSharp}
+      data:
+        flagType: 1
+    - rid: 4187415448419050015
+      type: {class: ConditionalStatEffect, ns: , asm: Assembly-CSharp}
+      data:
+        requiredState: 0
+        statType: 19
+        amount: 0.5
