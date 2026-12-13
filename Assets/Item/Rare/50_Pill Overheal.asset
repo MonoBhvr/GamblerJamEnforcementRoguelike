@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 50
   itemName: Pill Overheal
   rarity: 1
+  icon: {fileID: -799948340, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "HP recovered from pills can exceed max HP. Increases the max overheal ratio by 50%p while <OVERDOSE!!!!!>."
   tags: 0800000005000000
   effects:
   - rid: 4187415448419050014

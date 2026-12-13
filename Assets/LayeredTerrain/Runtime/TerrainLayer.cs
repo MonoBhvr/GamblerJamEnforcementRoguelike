@@ -101,6 +101,7 @@ namespace Enforcement.LayeredTerrain
         [Min(0f)] public float thickness;
         public Color color = new Color(0.52f, 0.58f, 0.46f, 1f);
         public bool visible = true;
+        public bool castShadows = true;
         public List<TerrainPolygon> polygons = new();
         [SerializeField, HideInInspector] public List<Vector2> points = new();
         public TerrainTextureSettings textures = new();
@@ -136,6 +137,7 @@ namespace Enforcement.LayeredTerrain
                 thickness = thickness,
                 color = color,
                 visible = visible,
+                castShadows = castShadows,
                 textures = textures?.Clone() ?? new TerrainTextureSettings()
             };
             EnsurePolygons();

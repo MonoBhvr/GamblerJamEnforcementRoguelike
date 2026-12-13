@@ -16,6 +16,7 @@ MonoBehaviour:
   itemName: Black Hole Candy
   rarity: 0
   icon: {fileID: -662547658, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Increases base bonus Void damage per Void stack by 5."
   tags: 04000000
   effects:
   - rid: 4187415448419042024

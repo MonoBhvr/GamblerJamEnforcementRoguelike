@@ -85,6 +85,9 @@ public class Shop : Interaction
         if (_ui != null) return true;
 
         if (shopUI == null)
+            shopUI = FindFirstObjectByType<ShopUI>(FindObjectsInactive.Include);
+
+        if (shopUI == null)
         {
             Debug.LogWarning("Shop UI is not assigned.", this);
             return false;
@@ -103,26 +106,77 @@ public class Shop : Interaction
         return true;
     }
 
+    private static readonly float[] LuckThresholds = { 0f, 0.1f, 0.15f, 0.2f, 0.3f, 0.4f, 0.5f, 0.65f, 0.8f, 2f };
+
+    private static readonly float[][] RarityWeights =
+    {
+        new[] { 55f, 35f, 9f, 1f },
+        new[] { 53f, 36f, 9.6f, 1.4f },
+        new[] { 52f, 36.5f, 9.9f, 1.6f },
+        new[] { 51f, 37f, 10.2f, 1.8f },
+        new[] { 49f, 38f, 10.8f, 2.2f },
+        new[] { 47f, 39f, 11.4f, 2.6f },
+        new[] { 45f, 40f, 12f, 3f },
+        new[] { 42f, 41.5f, 12.9f, 3.6f },
+        new[] { 39f, 43f, 13.8f, 4.2f },
+        new[] { 15f, 55f, 20f, 10f }
+    };
+
+    private readonly List<ItemSO>[] _rarityPools =
+    {
+        new List<ItemSO>(), new List<ItemSO>(), new List<ItemSO>(), new List<ItemSO>()
+    };
+
     private void Roll()
     {
-        _pool.Clear();
+        for (int r = 0; r < _rarityPools.Length; r++) _rarityPools[r].Clear();
         foreach (ItemSO item in GameManager.Instance.itemList.itemList)
         {
-            if (item != null && !item.replacementOnly) _pool.Add(item);
+            if (item == null || item.replacementOnly) continue;
+            int rarity = Mathf.Clamp((int)item.rarity, 0, _rarityPools.Length - 1);
+            _rarityPools[rarity].Add(item);
         }
 
-        for (int i = _pool.Count - 1; i > 0; i--)
+        float luck = Stat.Instance != null ? Stat.Instance.GetEffectiveStat(StatType.Luck) : 0f;
+        int tier = 0;
+        for (int t = 0; t < LuckThresholds.Length; t++)
         {
-            int j = Random.Range(0, i + 1);
-            (_pool[i], _pool[j]) = (_pool[j], _pool[i]);
+            if (luck >= LuckThresholds[t]) tier = t;
         }
+        float[] weights = RarityWeights[tier];
 
         for (int i = 0; i < SlotCount; i++)
         {
-            _items[i] = i < _pool.Count ? _pool[i] : null;
+            _items[i] = DrawItem(weights);
             _sold[i] = false;
         }
         _selected = -1;
+    }
+
+    private ItemSO DrawItem(float[] weights)
+    {
+        float total = 0f;
+        for (int r = 0; r < _rarityPools.Length; r++)
+        {
+            if (_rarityPools[r].Count > 0) total += weights[r];
+        }
+        if (total <= 0f) return null;
+
+        float roll = Random.value * total;
+        int chosen = -1;
+        for (int r = 0; r < _rarityPools.Length; r++)
+        {
+            if (_rarityPools[r].Count == 0) continue;
+            chosen = r;
+            roll -= weights[r];
+            if (roll < 0f) break;
+        }
+
+        List<ItemSO> pool = _rarityPools[chosen];
+        int index = Random.Range(0, pool.Count);
+        ItemSO picked = pool[index];
+        pool.RemoveAt(index);
+        return picked;
     }
 
     private int PriceOf(ItemSO item)

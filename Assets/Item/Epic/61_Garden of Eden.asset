@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 61
   itemName: Garden of Eden
   rarity: 2
+  icon: {fileID: 382782559, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Taking damage inside a Nature Zone recovers HP equal to 30% of the damage taken. Increases max overheal ratio by 2%p per Void stack and max Nature Zone radius by 0.2m. Increases max HP by 300, lifesteal by 10%p, and base HP regeneration per second by 1%p."
   tags: 040000000600000008000000
   effects:
   - rid: 7600000000000006100

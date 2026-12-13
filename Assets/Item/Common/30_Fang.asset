@@ -16,6 +16,7 @@ MonoBehaviour:
   itemName: Fang
   rarity: 0
   icon: {fileID: -399484558, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Increases max HP by 100."
   tags: 08000000
   effects:
   - rid: 4187415448419042027

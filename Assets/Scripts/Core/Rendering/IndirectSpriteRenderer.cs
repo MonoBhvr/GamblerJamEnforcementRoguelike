@@ -40,6 +40,19 @@ internal sealed class IndirectSpriteRenderer : IDisposable
     private float3 _up;
     private int _frame;
 
+    private const int GhostCapacity = 256;
+    private readonly GraphicsBuffer[] _ghostBuffers = new GraphicsBuffer[3];
+    private readonly GraphicsBuffer[] _ghostArgumentBuffers = new GraphicsBuffer[3];
+    private readonly GraphicsBuffer.IndirectDrawIndexedArgs[] _ghostArgs = new GraphicsBuffer.IndirectDrawIndexedArgs[1];
+    private readonly MaterialPropertyBlock _ghostProperties = new();
+    private readonly SpriteInstanceData[] _ghostInstances = new SpriteInstanceData[GhostCapacity];
+    private readonly float[] _ghostDepths = new float[GhostCapacity];
+    private Material _ghostMaterial;
+    private RenderParams _ghostParams;
+    private float3 _cameraForward;
+    private int _ghostFrame;
+    private int _ghostCount;
+
     public int clipCount { get; private set; }
     public int visibleCount { get; private set; }
     public int submittedCount { get; private set; }
@@ -56,7 +69,7 @@ internal sealed class IndirectSpriteRenderer : IDisposable
             _atlas = !useRectangleSprites && !atlas ? SpriteAtlasBaker.Bake(sheets) : null;
             var texture = atlas ? atlas : _atlas;
             var clipData = useRectangleSprites ? SpriteAtlasBaker.BakeClips(null, 1) :
-                SpriteAtlasBaker.BakeClips(clips, texture.depth);
+                SpriteAtlasBaker.BakeClips(clips, texture.depth, sheets, texture.width, texture.height);
             clipCount = clipData.Length;
 
             _instances = new NativeArray<SpriteInstanceData>(capacity, Allocator.Persistent);
@@ -99,6 +112,33 @@ internal sealed class IndirectSpriteRenderer : IDisposable
                 receiveShadows = true,
                 shadowCastingMode = ShadowCastingMode.On
             };
+
+            for (int i = 0; i < _ghostBuffers.Length; i++)
+            {
+                _ghostBuffers[i] = new GraphicsBuffer(GraphicsBuffer.Target.Structured, GhostCapacity,
+                    SpriteInstanceData.Stride);
+                _ghostArgumentBuffers[i] = new GraphicsBuffer(GraphicsBuffer.Target.IndirectArguments, 1,
+                    GraphicsBuffer.IndirectDrawIndexedArgs.size);
+            }
+            _ghostArgs[0].indexCountPerInstance = _quad.GetIndexCount(0);
+            _ghostMaterial = new Material(shader) { hideFlags = HideFlags.DontSave, enableInstancing = true };
+            _ghostMaterial.EnableKeyword("_GHOST_BLEND");
+            if (useRectangleSprites)
+                _ghostMaterial.EnableKeyword("_TEMPORARY_RECTANGLES");
+            else
+                _ghostProperties.SetTexture(AtlasId, texture);
+            _ghostMaterial.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            _ghostMaterial.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            _ghostMaterial.SetFloat("_ZWriteMode", 0f);
+            _ghostMaterial.renderQueue = (int)RenderQueue.Transparent;
+            _ghostProperties.SetBuffer(ClipBufferId, _clips);
+            _ghostParams = new RenderParams(_ghostMaterial)
+            {
+                layer = layer,
+                matProps = _ghostProperties,
+                receiveShadows = true,
+                shadowCastingMode = ShadowCastingMode.Off
+            };
         }
         catch
         {
@@ -127,6 +167,8 @@ internal sealed class IndirectSpriteRenderer : IDisposable
         Shader.SetGlobalVector(CameraForwardXZId, new Vector4(forwardXZ.x, forwardXZ.y, 0f, 0f));
         Shader.SetGlobalVector(CameraRightXZId, new Vector4(rightXZ.x, rightXZ.y, 0f, 0f));
         _renderParams.camera = camera;
+        _ghostParams.camera = camera;
+        _cameraForward = new float3(forward.x, forward.y, forward.z);
 
         _shadow = default;
         var sun = ResolveSunLight();
@@ -217,6 +259,7 @@ internal sealed class IndirectSpriteRenderer : IDisposable
             clipCount = clipCount
         }.Schedule().Complete();
 
+        _ghostCount = 0;
         var counts = _counts.Value;
         int count = counts.x;
         visibleCount = counts.y;
@@ -235,8 +278,24 @@ internal sealed class IndirectSpriteRenderer : IDisposable
             visibleCount += math.select(0, 1, visible);
             _instances[count++] = sprite;
             CullAndPackSpritesJob.GrowBounds(sprite.worldPos, sprite.scale, _up, ref min, ref max);
+
+            for (int g = actor.ghosts.Count - 1; g >= 0; g--)
+            {
+                var ghost = actor.ghosts[g];
+                if (time - ghost.spawnTime >= ghost.life)
+                {
+                    actor.ghosts.RemoveAt(g);
+                    continue;
+                }
+                if (_ghostCount == GhostCapacity) continue;
+                var ghostSprite = actor.SampleGhost(ghost, time);
+                _ghostInstances[_ghostCount] = ghostSprite;
+                _ghostDepths[_ghostCount] = math.dot(ghostSprite.worldPos, _cameraForward);
+                _ghostCount++;
+            }
         }
 
+        DrawGhosts();
         submittedCount = count;
         if (count == 0)
             return;
@@ -254,8 +313,50 @@ internal sealed class IndirectSpriteRenderer : IDisposable
         _frame = (_frame + 1) % _instanceBuffers.Length;
     }
 
+    private void DrawGhosts()
+    {
+        if (_ghostCount == 0) return;
+
+        for (int i = 1; i < _ghostCount; i++)
+        {
+            var data = _ghostInstances[i];
+            float depth = _ghostDepths[i];
+            int j = i - 1;
+            while (j >= 0 && _ghostDepths[j] < depth)
+            {
+                _ghostInstances[j + 1] = _ghostInstances[j];
+                _ghostDepths[j + 1] = _ghostDepths[j];
+                j--;
+            }
+            _ghostInstances[j + 1] = data;
+            _ghostDepths[j + 1] = depth;
+        }
+
+        float3 min = new float3(float.PositiveInfinity);
+        float3 max = new float3(float.NegativeInfinity);
+        for (int i = 0; i < _ghostCount; i++)
+            CullAndPackSpritesJob.GrowBounds(_ghostInstances[i].worldPos, _ghostInstances[i].scale, _up, ref min, ref max);
+
+        var instances = _ghostBuffers[_ghostFrame];
+        var args = _ghostArgumentBuffers[_ghostFrame];
+        instances.SetData(_ghostInstances, 0, 0, _ghostCount);
+        _ghostArgs[0].instanceCount = (uint)_ghostCount;
+        args.SetData(_ghostArgs);
+        _ghostProperties.SetBuffer(InstanceBufferId, instances);
+        var bounds = new Bounds();
+        bounds.SetMinMax(new Vector3(min.x, min.y, min.z), new Vector3(max.x, max.y, max.z));
+        _ghostParams.worldBounds = bounds;
+        Graphics.RenderMeshIndirect(_ghostParams, _quad, args);
+        _ghostFrame = (_ghostFrame + 1) % _ghostBuffers.Length;
+    }
+
     public void Dispose()
     {
+        foreach (var buffer in _ghostBuffers)
+            buffer?.Dispose();
+        foreach (var buffer in _ghostArgumentBuffers)
+            buffer?.Dispose();
+        DestroyObject(_ghostMaterial);
         foreach (var buffer in _instanceBuffers)
             buffer?.Dispose();
         foreach (var buffer in _argumentBuffers)

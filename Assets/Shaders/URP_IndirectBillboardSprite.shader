@@ -5,6 +5,9 @@ Shader "Enforcement/Indirect Billboard Sprite"
         _AlphaCutoff("Alpha Cutoff", Range(0, 1)) = 0.5
         _TintColor("Tint", Color) = (0.4, 0.75, 1, 1)
         _CameraPush("Depth Bias (Meters)", Range(0, 3)) = 0.25
+        [HideInInspector] _SrcBlend("Src Blend", Float) = 1
+        [HideInInspector] _DstBlend("Dst Blend", Float) = 0
+        [HideInInspector] _ZWriteMode("ZWrite", Float) = 1
     }
 
     SubShader
@@ -42,6 +45,7 @@ Shader "Enforcement/Indirect Billboard Sprite"
             float2 facingDir;
             float stateStartTime;
             uint packedMeta;
+            uint color;
         };
 
         struct AnimClipMeta
@@ -75,6 +79,7 @@ Shader "Enforcement/Indirect Billboard Sprite"
             nointerpolation uint flags : TEXCOORD3;
             half fogFactor : TEXCOORD4;
             float2 depthClip : TEXCOORD5;
+            nointerpolation uint color : TEXCOORD6;
         };
 
         struct AlphaVaryings
@@ -93,11 +98,12 @@ Shader "Enforcement/Indirect Billboard Sprite"
         }
 
         void EvaluateBillboard(Attributes input, out float3 positionWS, out float3 uprightWS, out float2 uv, out uint slice,
-            out uint flags)
+            out uint flags, out uint color)
         {
             InitIndirectDrawArgs(0);
             SpriteInstanceData sprite = _InstanceBuffer[GetIndirectInstanceID(input.instanceID)];
             flags = sprite.packedMeta >> 24;
+            color = sprite.color;
             uv = 0;
             slice = 0;
             #if !defined(_TEMPORARY_RECTANGLES)
@@ -162,7 +168,7 @@ Shader "Enforcement/Indirect Billboard Sprite"
         {
             Varyings output = (Varyings)0;
             float3 uprightWS;
-            EvaluateBillboard(input, output.positionWS, uprightWS, output.uv, output.slice, output.flags);
+            EvaluateBillboard(input, output.positionWS, uprightWS, output.uv, output.slice, output.flags, output.color);
             output.positionCS = TransformWorldToHClip(output.positionWS);
             output.depthClip = GetBillboardDepthClip(uprightWS, output.positionWS);
             output.fogFactor = ComputeFogFactor(output.positionCS.z);
@@ -177,7 +183,8 @@ Shader "Enforcement/Indirect Billboard Sprite"
             float2 uv;
             uint slice;
             uint flags;
-            EvaluateBillboard(input, positionWS, uprightWS, uv, slice, flags);
+            uint color;
+            EvaluateBillboard(input, positionWS, uprightWS, uv, slice, flags, color);
             output.positionCS = TransformWorldToHClip(positionWS);
             output.depthClip = GetBillboardDepthClip(uprightWS, positionWS);
             #if !defined(_TEMPORARY_RECTANGLES)
@@ -212,9 +219,12 @@ Shader "Enforcement/Indirect Billboard Sprite"
             Name "ForwardLit"
             Tags { "LightMode"="UniversalForwardOnly" }
             Stencil { Ref 8 ReadMask 8 WriteMask 8 Comp Always Pass Replace }
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_ZWriteMode]
 
             HLSLPROGRAM
             #pragma target 4.5
+            #pragma multi_compile_local _ _GHOST_BLEND
             #pragma multi_compile_local _ _TEMPORARY_RECTANGLES
             #pragma vertex BillboardVertex
             #pragma fragment SpriteFragment
@@ -235,10 +245,22 @@ Shader "Enforcement/Indirect Billboard Sprite"
                 return half4(color, 1);
                 #else
                 half4 albedo = SampleSprite(input);
+                half ghostAlpha = 1.0h;
                 SurfaceData surface = (SurfaceData)0;
                 surface.alpha = albedo.a;
                 surface.albedo = (input.flags & 2u) != 0u ? albedo.rgb * _TintColor.rgb : albedo.rgb;
                 surface.emission = (input.flags & 1u) != 0u ? half3(1, 1, 1) : half3(0, 0, 0);
+                if ((input.flags & 8u) != 0u)
+                {
+                    half3 overlay = half3(input.color & 255u, (input.color >> 8) & 255u, (input.color >> 16) & 255u) / 255.0h;
+                    half strength = half(input.color >> 24) / 255.0h;
+                    #if defined(_GHOST_BLEND)
+                    ghostAlpha = strength;
+                    strength = 1.0h;
+                    #endif
+                    surface.albedo = lerp(surface.albedo, overlay, strength);
+                    surface.emission += overlay * strength * 0.6h;
+                }
                 surface.occlusion = 1;
                 surface.specular = 0;
                 surface.normalTS = half3(0, 0, 1);
@@ -288,7 +310,7 @@ Shader "Enforcement/Indirect Billboard Sprite"
                         }
                     }
                 }
-                return half4(MixFog(color.rgb, data.fogCoord), 1);
+                return half4(MixFog(color.rgb, data.fogCoord), ghostAlpha);
                 #endif
             }
             ENDHLSL
@@ -315,7 +337,8 @@ Shader "Enforcement/Indirect Billboard Sprite"
                 float2 uv;
                 uint slice;
                 uint flags;
-                EvaluateBillboard(input, positionWS, uprightWS, uv, slice, flags);
+                uint color;
+                EvaluateBillboard(input, positionWS, uprightWS, uv, slice, flags, color);
                 positionWS = uprightWS;
                 float3 normal = normalize(cross(_MainCamRight, float3(0, 1, 0)));
                 #if defined(_CASTING_PUNCTUAL_LIGHT_SHADOW)

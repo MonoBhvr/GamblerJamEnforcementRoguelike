@@ -22,7 +22,7 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
     public Texture2D[] spriteSheets;
     public SpriteClip[] spriteClips;
     public IndirectSpriteActor[] spriteActors;
-    [Min(0)] public int enemyCapacity = 10000;
+    [Min(0)] public int spareEnemyCapacity = 64;
     [Min(1)] public int actorCapacity = 32;
     [Min(1f)] public float chunkSize = 16f;
     [Min(0.01f)] public float cellSize = 0.75f;
@@ -44,6 +44,11 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
     [Min(0f)] public float clusterSpacing = 12f;
     [Min(0f)] public float clusterMinTargetDistance = 14f;
     [Min(0f)] public float aggroRange = 9f;
+    public bool deferInitialSpawn;
+
+    private TerrainNavSource _navSource;
+    private bool _initialSpawnStarted;
+    private int _enemyCapacity;
 
     private ChunkCdtBuilder _nav;
     private EnemyWorld _world;
@@ -70,6 +75,8 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
     private float _nextFlowTime;
     private bool _reservationsDirty = true;
     private NativeReference<int> _aggroCount;
+    private NativeArray<EntityHandle> _gridHandles;
+    private int _gridCount;
     private int2 _targetFlowCell;
     private float _minShadowReceiverY = float.NegativeInfinity;
 
@@ -83,6 +90,7 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
     public bool initialPlacementDone => _world != null && _waitingInitialEnemies == 0;
     public event Action<int, EntityHandle> Spawned;
     public event Action<Vector3> EnemyKilled;
+    public static GameSimulationController Active { get; private set; }
 
     private struct InitialSpawnPoint
     {
@@ -111,15 +119,26 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
         }
 
         Release();
+        ResolveSceneReferences();
         if (!terrain || !terrain.definition || !target || !spriteShader)
         {
+            Debug.LogError($"GameSimulationController disabled: terrain={(terrain ? "ok" : "missing")}, " +
+                $"definition={(terrain && terrain.definition ? "ok" : "missing")}, target={(target ? "ok" : "missing")}, " +
+                $"spriteShader={(spriteShader ? "ok" : "missing")}", this);
             enabled = false;
             return;
         }
 
         try
         {
-            int capacity = math.max(0, enemyCapacity);
+            var zones = FindObjectsByType<EnemySpawnZone>(FindObjectsSortMode.InstanceID);
+            int capacity = 0;
+            foreach (var zone in zones)
+                capacity += zone.count;
+            if (zones.Length == 0)
+                capacity = initialEnemyCount;
+            capacity += math.max(0, spareEnemyCapacity);
+            _enemyCapacity = capacity;
             var source = new TerrainNavSource(terrain);
             _minShadowReceiverY = source.minY;
             _nav = new ChunkCdtBuilder(source, chunkSize, math.clamp(maxLayerJumpHeight, 0f, 1.125f),
@@ -141,6 +160,8 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
             _attacks = new NativeQueue<Attack>(Allocator.Persistent);
             _radiusResults = new NativeList<int>(capacity, Allocator.Persistent);
             _aggroCount = new NativeReference<int>(Allocator.Persistent);
+            _gridHandles = new NativeArray<EntityHandle>(capacity, Allocator.Persistent);
+            _gridCount = 0;
 
             _actors.Capacity = math.max(1, actorCapacity);
             if (spriteActors != null)
@@ -151,12 +172,9 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
                 _renderer = new IndirectSpriteRenderer(spriteShader, spriteAtlas, spriteSheets, spriteClips,
                     capacity + _actors.Capacity, gameObject.layer, useRectangleSprites);
 
-            int initial = math.min(capacity, initialEnemyCount);
-            initialEnemyTotal = initial;
-            if (_reservations.isCreated)
-                PrepareInitialSpawnPoints(source, initial);
-            else
-                SpawnInitialEnemies(initial);
+            _navSource = source;
+            if (!deferInitialSpawn)
+                StartInitialSpawn(initialEnemyCount, FindObjectsByType<EnemySpawnZone>(FindObjectsSortMode.InstanceID));
         }
         catch
         {
@@ -166,9 +184,82 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
         }
     }
 
+    public bool StartInitialSpawn(int count, EnemySpawnZone[] zones = null)
+    {
+        if (_world == null || _navSource == null || _initialSpawnStarted)
+            return false;
+
+        _initialSpawnStarted = true;
+        int zoneTotal = 0;
+        bool zoneMode = zones != null && zones.Length > 0;
+        if (zoneMode)
+            foreach (var zone in zones)
+                zoneTotal += zone.count;
+        int initial = math.min(_enemyCapacity, zoneMode ? zoneTotal : math.max(0, count));
+        initialEnemyTotal = initial;
+        if (zoneMode)
+            PrepareZoneSpawnPoints(zones, initial);
+        else if (_reservations.isCreated)
+            PrepareInitialSpawnPoints(_navSource, initial);
+        else
+            SpawnInitialEnemies(initial);
+        return true;
+    }
+
+    public bool TryGetRandomPoint(ref Random random, out Vector3 point, float minTargetDistance = 0f)
+    {
+        point = default;
+        if (_nav == null || !target)
+            return false;
+
+        var triangles = _nav.triangles.AsArray();
+        var vertices = _nav.vertices.AsArray();
+        var lookup = _nav.lookup.AsLookup();
+        int targetIndex = FindTargetTriangle(target.position + targetFootOffset, lookup, triangles, vertices);
+        if (targetIndex < 0)
+            return false;
+
+        ushort layer = triangles[targetIndex].layerId;
+        float2 targetXz = new(target.position.x, target.position.z);
+        float minSq = minTargetDistance * minTargetDistance;
+        for (int attempt = 0; attempt < 64; attempt++)
+        {
+            var tri = triangles[random.NextInt(triangles.Length)];
+            if (tri.layerId != layer)
+                continue;
+            float2 weights = random.NextFloat2();
+            if (math.csum(weights) > 1f)
+                weights = 1f - weights;
+            float2 position = vertices[tri.vertices.x] * (1f - math.csum(weights)) +
+                vertices[tri.vertices.y] * weights.x + vertices[tri.vertices.z] * weights.y;
+            if (math.distancesq(position, targetXz) < minSq)
+                continue;
+            point = new Vector3(position.x, _nav.heights[layer], position.y);
+            return true;
+        }
+        return false;
+    }
+
+    private void ResolveSceneReferences()
+    {
+        if (!terrain)
+            terrain = FindFirstObjectByType<LayeredTerrain>();
+        if (!target)
+        {
+            var player = FindFirstObjectByType<PlayerManager>();
+            if (player)
+                target = player.transform;
+        }
+        if (!mainCamera)
+            mainCamera = Camera.main;
+        if (spriteActors == null || spriteActors.Length == 0 || Array.Exists(spriteActors, actor => !actor))
+            spriteActors = FindObjectsByType<IndirectSpriteActor>(FindObjectsSortMode.InstanceID);
+    }
+
     private void AwakeEditPreview()
     {
         Release();
+        ResolveSceneReferences();
         if (!spriteShader || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
             return;
 
@@ -200,12 +291,12 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
         cameraForward = math.normalizesafe(cameraForward, new float2(0f, 1f));
         foreach (var actor in _actors)
         {
-            if (!actor || !actor.isActiveAndEnabled || actor.scale <= 0f)
+            if (!actor || !actor.isActiveAndEnabled || actor.RenderScale <= 0f)
                 continue;
+            float scale = actor.RenderScale;
             if (!AppendMasked(boxes, hybridWorld, actor.clipIndex, actor.StateStart, actor.animSpeed, actor.Facing,
-                    time, cameraRight, cameraForward, actor.ShadowPosition, right, up, forward, actor.scale))
-                OcclusionBox.AppendQuad(boxes, actor.ShadowPosition, right, up, forward, width * actor.scale,
-                    actor.scale);
+                    time, cameraRight, cameraForward, actor.ShadowPosition, right, up, forward, scale))
+                OcclusionBox.AppendQuad(boxes, actor.ShadowPosition, right, up, forward, width * scale, scale);
         }
 
         if (_world == null || !_world.positions.IsCreated)
@@ -271,6 +362,7 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
 
     private void OnEnable()
     {
+        Active = this;
         HybridWorld.CasterSources.Add(this);
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.update -= EditShadowMaskUpdate;
@@ -278,14 +370,20 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
 #endif
         if (Application.isPlaying)
             return;
+        if (_renderer == null)
+            AwakeEditPreview();
         RenderPipelineManager.beginCameraRendering -= OnEditCameraRendering;
         RenderPipelineManager.beginCameraRendering += OnEditCameraRendering;
     }
 
     private void OnDisable()
     {
+        if (Active == this)
+            Active = null;
         HybridWorld.CasterSources.Remove(this);
         RenderPipelineManager.beginCameraRendering -= OnEditCameraRendering;
+        if (!Application.isPlaying)
+            Release();
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.update -= EditShadowMaskUpdate;
 #endif
@@ -389,6 +487,61 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
             excluded = excluded,
             projectile = projectile
         });
+    }
+
+    public bool TryFindNearestEnemy(Vector3 origin, float radius, out Vector3 position)
+    {
+        position = default;
+        if (_world == null || _world.count == 0 || !Application.isPlaying)
+            return false;
+
+        float2 center = new float2(origin.x, origin.z);
+        int2 min = _grid.GetCell(center - radius);
+        int2 max = _grid.GetCell(center + radius);
+        float best = radius * radius;
+        int bestSlot = -1;
+        int bestIndex = -1;
+        for (int y = min.y; y <= max.y; y++)
+        for (int x = min.x; x <= max.x; x++)
+        {
+            int cell = y * _grid.gridDims.x + x;
+            for (int i = _grid.cellOffsets[cell]; i < _grid.cellOffsets[cell + 1]; i++)
+            {
+                float distance = math.distancesq(center, _grid.sortedPositions[i]);
+                if (distance > best || !TryResolveGridIndex(_grid.sortedEntityIndices[i], out int index))
+                    continue;
+                best = distance;
+                bestSlot = i;
+                bestIndex = index;
+            }
+        }
+
+        if (bestSlot < 0)
+            return false;
+
+        float2 point = _grid.sortedPositions[bestSlot];
+        position = new Vector3(point.x, _world.positions[bestIndex].y, point.y);
+        return true;
+    }
+
+    public bool TryDamageAlongSegment(Vector3 start, Vector3 end, float radius, float damage)
+    {
+        if (_world == null || _world.count == 0 || !Application.isPlaying)
+            return false;
+
+        int hit = SpatialQueryApi.QueryProjectileAnyLayer(_grid, new float2(start.x, start.z),
+            new float2(end.x, end.z), radius);
+        if (!TryResolveGridIndex(hit, out _))
+            return false;
+
+        QueueDamage(_gridHandles[hit], damage);
+        return true;
+    }
+
+    private bool TryResolveGridIndex(int gridIndex, out int index)
+    {
+        index = -1;
+        return (uint)gridIndex < (uint)_gridCount && _world.TryResolve(_gridHandles[gridIndex], out index);
     }
 
     public bool TryGetPosition(EntityHandle entity, out Vector3 position)
@@ -582,6 +735,9 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
         }
         movement.Complete();
         aggroCount = target ? _aggroCount.Value : 0;
+        _gridCount = enemyCount;
+        for (int i = 0; i < enemyCount; i++)
+            _gridHandles[i] = _world.GetHandle(i);
 
         ApplyAttacks();
         ApplyCommands(time);
@@ -789,6 +945,116 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
         ArrangeClusters(count, new float2(target.position.x, target.position.z));
     }
 
+    private void PrepareZoneSpawnPoints(EnemySpawnZone[] zones, int limit)
+    {
+        var triangles = _nav.triangles.AsArray();
+        var vertices = _nav.vertices.AsArray();
+        var lookup = _nav.lookup.AsLookup();
+        _spawnPoints.Clear();
+        float step = math.max(minimumEnemySpacing, InitialEnemyRadius * 2f) * 1.18f;
+        float rowStep = step * 0.8660254f;
+        float landingClearance = math.max(minimumEnemySpacing, InitialEnemyRadius * 2f) + 0.24f;
+        float landingClearanceSq = landingClearance * landingClearance;
+        var edgeCache = new Dictionary<ushort, List<NavSegment>>();
+        var cells = new List<InitialSpawnPoint>();
+        for (int z = 0; z < zones.Length && _spawnPoints.Count < limit; z++)
+        {
+            var zone = zones[z];
+            Vector3 world = zone.transform.position;
+            ushort layer = 0;
+            float bestDelta = float.MaxValue;
+            bool found = false;
+            float2 zoneCenter = new(world.x, world.z);
+            for (int i = 0; i < _nav.heights.Length; i++)
+            {
+                bool covered = lookup.Find(zoneCenter, (ushort)i, triangles, vertices) >= 0;
+                if (found && !covered)
+                    continue;
+                float delta = math.abs(_nav.heights[i] - world.y);
+                if ((covered && !found) || delta < bestDelta)
+                {
+                    bestDelta = delta;
+                    layer = (ushort)i;
+                    found |= covered;
+                }
+            }
+            if (!edgeCache.TryGetValue(layer, out var edges))
+            {
+                edges = BuildLayerEdges(layer, triangles, vertices);
+                edgeCache[layer] = edges;
+            }
+
+            float2 center = new(world.x, world.z);
+            float radiusSq = zone.radius * zone.radius;
+            int rows = (int)math.ceil(zone.radius * 2f / rowStep) + 1;
+            int columns = (int)math.ceil(zone.radius * 2f / step) + 1;
+            cells.Clear();
+            for (int y = 0; y < rows; y++)
+            for (int x = 0; x < columns; x++)
+            {
+                float2 position = center - zone.radius + new float2((x + (y & 1) * 0.5f) * step, y * rowStep);
+                if (math.distancesq(position, center) > radiusSq)
+                    continue;
+                int triangle = lookup.Find(position, layer, triangles, vertices);
+                if (triangle < 0 || IsNearLayerTransition(position, edges, landingClearanceSq))
+                    continue;
+                cells.Add(new InitialSpawnPoint
+                {
+                    position = new float3(position.x, _nav.heights[layer], position.y),
+                    triangle = triangle
+                });
+            }
+
+            var random = new Random(zone.seed != 0 ? zone.seed : (uint)(z * 7919 + 1729));
+            for (int i = cells.Count - 1; i > 0; i--)
+            {
+                int j = random.NextInt(i + 1);
+                (cells[i], cells[j]) = (cells[j], cells[i]);
+            }
+
+            if (cells.Count == 0)
+                Debug.LogWarning($"EnemySpawnZone '{zone.name}' has no valid spawn cells on layer {layer}", zone);
+            int take = math.min(math.min(zone.count, cells.Count), limit - _spawnPoints.Count);
+            for (int i = 0; i < take; i++)
+                _spawnPoints.Add(cells[i]);
+        }
+
+        initialEnemyTotal = _spawnPoints.Count;
+        if (_reservations.isCreated)
+        {
+            _spawnCursor = 0;
+            _waitingInitialEnemies = _spawnPoints.Count;
+            return;
+        }
+
+        float time = Time.time;
+        foreach (var point in _spawnPoints)
+            SpawnAt(CreateInitialEnemy(point.position, triangles[point.triangle].layerId), point.triangle, time);
+    }
+
+    private List<NavSegment> BuildLayerEdges(ushort layer, NativeArray<NavTriangle> triangles,
+        NativeArray<float2> vertices)
+    {
+        var edges = new List<NavSegment>();
+        for (int i = 0; i < triangles.Length; i++)
+        {
+            var triangle = triangles[i];
+            if (triangle.layerId != layer)
+                continue;
+
+            for (int edge = 0; edge < 3; edge++)
+            {
+                int neighbor = triangle.neighbors[edge];
+                if (neighbor >= 0 && triangles[neighbor].layerId != layer)
+                    edges.Add(new NavSegment
+                    {
+                        a = vertices[triangle.vertices[edge]], b = vertices[triangle.vertices[(edge + 1) % 3]]
+                    });
+            }
+        }
+        return edges;
+    }
+
     private void ArrangeClusters(int count, float2 targetPosition)
     {
         var pool = _spawnPoints.ToArray();
@@ -987,7 +1253,11 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
         if (_attacks.IsCreated) _attacks.Dispose();
         if (_radiusResults.IsCreated) _radiusResults.Dispose();
         if (_aggroCount.IsCreated) _aggroCount.Dispose();
+        if (_gridHandles.IsCreated) _gridHandles.Dispose();
+        _gridCount = 0;
         _reservationsDirty = true;
         _targetTriangle = -2;
+        _navSource = null;
+        _initialSpawnStarted = false;
     }
 }

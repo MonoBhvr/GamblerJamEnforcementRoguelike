@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 public class PlayerManager : MonoBehaviour
 {
@@ -23,14 +24,34 @@ public class PlayerManager : MonoBehaviour
     public float hp = 1000f;
     public bool isDead;
 
-    public ushort walkClip = 0;
+    private const float ManualAttackDuration = 0.32f;
+    private const float ManualAttackCooldown = 0.4f;
+    private const float ManualAttackHitTime = 0.096f;
+    private const float ManualLungeDuration = 0.16f;
+    private const float ManualLungeDistance = 0.6f;
+    private const float ManualAttackRadius = 2.2f;
+    private const float ManualAttackArc = 100f;
+    private const float ManualComboWindow = 1f;
+
+    public CharacterSO ActiveManualAttack { get; private set; }
+    private float _manualAttackElapsed;
+    private readonly System.Collections.Generic.HashSet<EnemyBase> _manualHitEnemies = new System.Collections.Generic.HashSet<EnemyBase>();
+    private Vector3 _manualAttackDirection;
+    private int _nextManualComboStep;
+    private float _manualComboDeadline;
+    private int _queuedManualComboStep = -1;
+    private Vector3 _queuedManualAttackDirection;
 
     private Rigidbody _rb;
-    private IndirectSpriteActor _spriteActor;
-    private bool _spriteStill = true;
     private bool _isGrounded = true;
     private int _jumpsUsed;
     private float _nextAttackTime;
+    private float _nextMeleeTime;
+    private float _nextProjectileTime;
+    private int _volleyIndex;
+    private readonly System.Collections.Generic.List<EnemyBase> _enemyBuffer = new System.Collections.Generic.List<EnemyBase>(32);
+    private Comparison<EnemyBase> _distanceComparison;
+    private EnemyBase[] _targetBuffer = new EnemyBase[0];
     private float _dashEndTime;
     private float _nextDashTime;
     private Vector3 _dashDirection;
@@ -48,8 +69,13 @@ public class PlayerManager : MonoBehaviour
     public bool isDashing => Time.time < _dashEndTime;
     public float dashCooldownRemaining => Mathf.Max(0f, _nextDashTime - Time.time);
     public float dashCooldownRatio => dashCooldown > 0f ? Mathf.Clamp01(dashCooldownRemaining / dashCooldown) : 0f;
-    public Vector3 moveVelocity => isDashing ? _dashDirection * dashSpeed : _moveVelocity;
+    public bool controlLocked { get; private set; }
+    public Vector3 scriptedVelocity { get; private set; }
+    public Vector3 moveVelocity => controlLocked ? scriptedVelocity : isDashing ? _dashDirection * dashSpeed : _moveVelocity;
     public Vector3 dashDirection => _dashDirection;
+    public bool hasFacing => controlLocked || _heldOrder.Count > 0;
+    public Vector3 facingDirection { get; private set; } = Vector3.back;
+    public PlayerAnimator animator { get; private set; }
     public event Action<Vector3> OnDashStarted;
     public event Action OnDashDodged;
 
@@ -65,49 +91,190 @@ public class PlayerManager : MonoBehaviour
         }
 
         Instance = this;
+        animator = GetComponent<PlayerAnimator>();
+        if (animator == null) animator = gameObject.AddComponent<PlayerAnimator>();
     }
 
     private void Start()
     {
         _rb = GetComponent<Rigidbody>();
-        _spriteActor = GetComponent<IndirectSpriteActor>();
+        if (_rb != null)
+        {
+            _rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            _rb.interpolation = RigidbodyInterpolation.Interpolate;
+        }
         if (Stat.Instance != null) Stat.Instance.InitializeBaseMaxHp(hp);
         hp = maxHp;
     }
 
+    public void SetControlLocked(bool locked)
+    {
+        if (locked) CancelManualAttack();
+        controlLocked = locked;
+        scriptedVelocity = Vector3.zero;
+        _moveVelocity = Vector3.zero;
+        if (_rb == null) _rb = GetComponent<Rigidbody>();
+        if (_rb == null) return;
+        _rb.linearVelocity = Vector3.zero;
+        _rb.isKinematic = locked;
+    }
+
+    public void DriveScripted(Vector3 velocity)
+    {
+        scriptedVelocity = velocity;
+        Vector3 flat = new Vector3(velocity.x, 0f, velocity.z);
+        if (flat.sqrMagnitude < 0.0001f) return;
+        facingDirection = Mathf.Abs(flat.x) > Mathf.Abs(flat.z)
+            ? (flat.x > 0f ? Vector3.right : Vector3.left)
+            : (flat.z > 0f ? Vector3.forward : Vector3.back);
+    }
+
     private void Update()
     {
-        if (isDead) return;
+        if (isDead || controlLocked)
+        {
+            CancelManualAttack();
+            return;
+        }
 
-        UpdateMovement();
-        UpdateJump();
-        UpdateSpriteClip();
+        if (ActiveManualAttack == null)
+        {
+            UpdateMovement();
+            UpdateJump();
+        }
+
         UpdateRegeneration();
+        UpdateCharacterAttack();
         if (Input.GetKeyDown(KeyCode.V)) ResonanceManager.Instance?.GetResonance<VOID>()?.Active();
         if (Input.GetKeyDown(KeyCode.B)) ResonanceManager.Instance?.GetResonance<SUBCULTURE>()?.Active();
         NotifyOverHealChange();
     }
 
-    private void UpdateSpriteClip()
+    private void UpdateCharacterAttack()
     {
-        if (_spriteActor == null) return;
-        Vector3 v = moveVelocity;
-        v.y = 0f;
-        bool still = isDashing || isAirborne || v.sqrMagnitude <= 0.01f;
-        if (!still && _spriteStill) _spriteActor.Play(walkClip);
-        _spriteStill = still;
-        _spriteActor.animSpeed = still ? 0f : 1f;
+        CharacterSO current = CharacterManager.Instance?.Current;
+        if (current == null)
+            return;
+        if (!current.useManualMeleeAttack)
+        {
+            UpdateAutoAttack();
+            return;
+        }
+
+        if (_rb == null || isDashing || Time.timeScale <= 0f)
+            return;
+
+        bool clickedWorld = Input.GetMouseButtonDown(0) &&
+            (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject());
+        if (_queuedManualComboStep < 0 && (Input.GetKeyDown(KeyCode.J) || clickedWorld))
+        {
+            _queuedManualComboStep = Time.time <= _manualComboDeadline ? _nextManualComboStep : 0;
+            Vector3 direction = ReadMoveInput();
+            if (direction.sqrMagnitude <= 0.01f)
+                direction = ActiveManualAttack == null && _moveVelocity.sqrMagnitude > 0.01f
+                    ? _moveVelocity : facingDirection;
+            _queuedManualAttackDirection = CombatAttacks.Flatten(direction);
+        }
+
+        if (ActiveManualAttack != null || _queuedManualComboStep < 0 ||
+            !BeginAttack(ref _nextMeleeTime, ManualAttackCooldown))
+            return;
+
+        int step = _queuedManualComboStep;
+        _queuedManualComboStep = -1;
+        _nextManualComboStep = (step + 1) % current.ManualComboLength;
+        _manualComboDeadline = Time.time + ManualComboWindow;
+
+        ActiveManualAttack = current;
+        _manualAttackElapsed = 0f;
+        _manualHitEnemies.Clear();
+        _manualAttackDirection = _queuedManualAttackDirection;
+        facingDirection = _manualAttackDirection;
+        SetManualAttackVelocity(Vector3.zero);
+        animator?.PlayManualAttack(current.GetManualAttackClip(step), _manualAttackDirection,
+            current.manualAttackSpriteScale);
     }
+
+    private void AdvanceManualAttack()
+    {
+        float previous = _manualAttackElapsed;
+        if (previous >= ManualAttackDuration)
+        {
+            FinishManualAttack();
+            return;
+        }
+
+        float step = Time.fixedDeltaTime;
+        _manualAttackElapsed += step;
+        float lungeTime = Mathf.Clamp(ManualLungeDuration - previous, 0f, step);
+        float lungeSpeed = ManualLungeDistance / ManualLungeDuration * (lungeTime / step);
+        SetManualAttackVelocity(_manualAttackDirection * lungeSpeed);
+
+        if (_manualAttackElapsed >= ManualAttackHitTime)
+        {
+            float radius = ManualAttackRadius * AttackRangeMultiplier();
+            CombatAttacks.FindEnemiesInArc(_rb.position, _manualAttackDirection, radius, ManualAttackArc, _enemyBuffer);
+            for (int i = 0; i < _enemyBuffer.Count; i++)
+            {
+                if (_manualHitEnemies.Add(_enemyBuffer[i]))
+                    HitEnemy(_enemyBuffer[i], 1f, 1f);
+            }
+        }
+    }
+
+    internal void CancelManualAttack()
+    {
+        _queuedManualComboStep = -1;
+        _nextManualComboStep = 0;
+        _manualComboDeadline = 0f;
+        FinishManualAttack();
+    }
+
+    private void FinishManualAttack()
+    {
+        if (ActiveManualAttack == null)
+            return;
+        ActiveManualAttack = null;
+        animator?.EndManualAttack();
+        if (_rb != null && !_rb.isKinematic)
+            SetManualAttackVelocity(Vector3.zero);
+    }
+
+    private void SetManualAttackVelocity(Vector3 horizontal)
+    {
+        _moveVelocity = horizontal;
+        _rb.linearVelocity = new Vector3(horizontal.x, _rb.linearVelocity.y, horizontal.z);
+    }
+
+    private void UpdateAutoAttack()
+    {
+        CharacterManager characters = CharacterManager.Instance;
+        if (characters == null || characters.Current == null) return;
+
+        System.Collections.Generic.List<EnemyBase> active = EnemyBase.ActiveEnemies;
+        if (_targetBuffer.Length < active.Count) _targetBuffer = new EnemyBase[Mathf.NextPowerOfTwo(active.Count)];
+        int count = 0;
+        for (int i = 0; i < active.Count; i++)
+        {
+            EnemyBase enemy = active[i];
+            if (enemy != null && !enemy.isDead) _targetBuffer[count++] = enemy;
+        }
+        for (int i = count; i < _targetBuffer.Length && _targetBuffer[i] != null; i++) _targetBuffer[i] = null;
+
+        characters.TryAttack(_targetBuffer);
+    }
+
+    private static Vector3 ReadMoveInput() =>
+        Vector3.ClampMagnitude(new Vector3(Input.GetAxisRaw("Horizontal"), 0f, Input.GetAxisRaw("Vertical")), 1f);
 
     private void UpdateMovement()
     {
         if (_rb == null) return;
 
         float moveMult = Stat.Instance != null ? Mathf.Max(0.1f, Stat.Instance.GetEffectiveStat(StatType.MovementSpeed)) : 1f;
-        Vector3 input = new Vector3(Input.GetAxisRaw("Horizontal"), 0f, Input.GetAxisRaw("Vertical"));
-        if (input.sqrMagnitude > 1f) input.Normalize();
+        Vector3 input = ReadMoveInput();
         if (input.sqrMagnitude > 0.01f) _lastMoveDirection = input.normalized;
-        UpdateFacing();
+        UpdateFacing(input);
 
         if (Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.LeftControl)) TryDash(input);
 
@@ -124,25 +291,23 @@ public class PlayerManager : MonoBehaviour
         _rb.linearVelocity = new Vector3(_moveVelocity.x, _rb.linearVelocity.y, _moveVelocity.z);
     }
 
-    private void UpdateFacing()
+    private void UpdateFacing(Vector3 input)
     {
-        float h = Input.GetAxisRaw("Horizontal");
-        float v = Input.GetAxisRaw("Vertical");
-        SyncHeld(0, h > 0.01f);
-        SyncHeld(1, h < -0.01f);
-        SyncHeld(2, v > 0.01f);
-        SyncHeld(3, v < -0.01f);
+        SyncHeld(0, input.x > 0.01f);
+        SyncHeld(1, input.x < -0.01f);
+        SyncHeld(2, input.z > 0.01f);
+        SyncHeld(3, input.z < -0.01f);
 
-        if (_heldOrder.Count == 0 || _spriteActor == null) return;
+        if (_heldOrder.Count == 0) return;
         Vector3 dir;
-        switch (_heldOrder[0])
+        switch (_heldOrder[_heldOrder.Count - 1])
         {
             case 0: dir = Vector3.right; break;
             case 1: dir = Vector3.left; break;
             case 2: dir = Vector3.forward; break;
             default: dir = Vector3.back; break;
         }
-        _spriteActor.SetFacing(dir);
+        facingDirection = dir;
     }
 
     private void SyncHeld(int id, bool held)
@@ -154,7 +319,7 @@ public class PlayerManager : MonoBehaviour
 
     public bool TryDash(Vector3 direction)
     {
-        if (isDead || _rb == null || Time.time < _nextDashTime) return false;
+        if (isDead || _rb == null || ActiveManualAttack != null || Time.time < _nextDashTime) return false;
         direction.y = 0f;
         if (direction.sqrMagnitude <= 0.0001f) direction = _lastMoveDirection;
         _dashDirection = direction.normalized;
@@ -219,7 +384,9 @@ public class PlayerManager : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (_rb == null || isDead || !_rb.useGravity) return;
+        if (_rb == null || isDead || controlLocked) return;
+        if (ActiveManualAttack != null) AdvanceManualAttack();
+        if (!_rb.useGravity) return;
         float multiplier = _rb.linearVelocity.y < 0f && !isDashing ? fallGravityMultiplier : gravityMultiplier;
         float extra = multiplier - 1f;
         if (extra > 0f) _rb.AddForce(Physics.gravity * extra, ForceMode.Acceleration);
@@ -325,31 +492,131 @@ public class PlayerManager : MonoBehaviour
         isDead = true;
     }
 
-    public bool TryBasicAttack(EnemyBase[] targets, float baseSkillMultiplier = 1f)
+    private bool BeginAttack(ref float nextTime, float cooldown)
     {
-        if (isDead || targets == null || targets.Length == 0) return false;
-        if (Time.time < _nextAttackTime) return false;
+        if (isDead || Time.time < nextTime) return false;
 
-        Stat stat = Stat.Instance;
         ResonanceManager manager = ResonanceManager.Instance;
         if (manager != null)
         {
             foreach (Resonance resonance in manager.resonances)
                 if (resonance != null) resonance.OnAttack();
         }
-        float atkSpeed = stat != null ? Mathf.Clamp(stat.GetEffectiveStat(StatType.AttackSpeed), 0.1f, 9.99f) : 1f;
-        _nextAttackTime = Time.time + (1f / atkSpeed);
 
+        Stat stat = Stat.Instance;
+        float atkSpeed = stat != null ? Mathf.Clamp(stat.GetEffectiveStat(StatType.AttackSpeed), 0.1f, 9.99f) : 1f;
+        nextTime = Time.time + cooldown / atkSpeed;
+        return true;
+    }
+
+    private static float AttackRangeMultiplier()
+    {
+        Stat stat = Stat.Instance;
+        return stat != null ? Mathf.Max(0f, stat.attackRange) : 1f;
+    }
+
+    private static int ExtraProjectileCount()
+    {
+        Stat stat = Stat.Instance;
+        CYBER cyber = ResonanceManager.Instance?.GetResonance<CYBER>();
+        return (stat != null ? Mathf.Max(0, Mathf.FloorToInt(stat.additionalProjectiles)) : 0) + (cyber != null ? cyber.ProjectileCount : 0);
+    }
+
+    private static float ExtraProjectileDamageMultiplier()
+    {
+        Stat stat = Stat.Instance;
+        CYBER cyber = ResonanceManager.Instance?.GetResonance<CYBER>();
+        float mult = stat != null ? Mathf.Max(0f, stat.GetEffectiveStat(StatType.AdditionalProjectileDamageMultiplier)) : 1f;
+        if (cyber != null && cyber.ProjectileCount > 0) mult = Mathf.Max(0f, mult + cyber.ProjectileDamageMultiplier - 1f);
+        return mult;
+    }
+
+    public float RollDamage(float skillMultiplier, float damageScale)
+    {
+        Stat stat = Stat.Instance;
         float atk = stat != null ? Mathf.Max(0.01f, stat.GetEffectiveStat(StatType.Atk)) : 1f;
         float critRate = stat != null ? Mathf.Clamp01(stat.GetEffectiveStat(StatType.CriticalRate)) : 0f;
         float critDmg = stat != null ? Mathf.Max(1f, stat.GetEffectiveStat(StatType.CriticalDamage)) : 2f;
         float dealtMult = stat != null ? Mathf.Max(0f, stat.damageDealtMultiplier) : 1f;
         float extraDmg = stat != null ? stat.additionalDamage : 0f;
-        float attackRange = baseAttackRange * (stat != null ? Mathf.Max(0f, stat.attackRange) : 1f);
-        CYBER cyber = manager?.GetResonance<CYBER>();
-        int extraProjectiles = (stat != null ? Mathf.Max(0, Mathf.FloorToInt(stat.additionalProjectiles)) : 0) + (cyber != null ? cyber.ProjectileCount : 0);
-        float extraProjMult = stat != null ? Mathf.Max(0f, stat.GetEffectiveStat(StatType.AdditionalProjectileDamageMultiplier)) : 1f;
-        if (cyber != null && cyber.ProjectileCount > 0) extraProjMult = Mathf.Max(0f, extraProjMult + cyber.ProjectileDamageMultiplier - 1f);
+
+        float dmg = (baseAttackDamage * skillMultiplier * atk + extraDmg) * damageScale * dealtMult;
+        return UnityEngine.Random.value < critRate ? dmg * critDmg : dmg;
+    }
+
+    public void HitEnemy(EnemyBase enemy, float skillMultiplier, float damageScale)
+    {
+        if (enemy == null || enemy.isDead) return;
+
+        Stat stat = Stat.Instance;
+        ResonanceManager manager = ResonanceManager.Instance;
+        float atk = stat != null ? Mathf.Max(0.01f, stat.GetEffectiveStat(StatType.Atk)) : 1f;
+        float critRate = stat != null ? Mathf.Clamp01(stat.GetEffectiveStat(StatType.CriticalRate)) : 0f;
+        float critDmg = stat != null ? Mathf.Max(1f, stat.GetEffectiveStat(StatType.CriticalDamage)) : 2f;
+        float dealtMult = stat != null ? Mathf.Max(0f, stat.damageDealtMultiplier) : 1f;
+        float extraDmg = stat != null ? stat.additionalDamage : 0f;
+
+        bool isCrit = UnityEngine.Random.value < critRate;
+        float dmg = (baseAttackDamage * skillMultiplier * atk + extraDmg) * damageScale;
+        if (isCrit) dmg *= critDmg;
+
+        DamageContext ctx = new DamageContext
+        {
+            target = enemy,
+            baseDamage = dmg,
+            multiplier = dealtMult,
+            isCritical = isCrit,
+            source = DamageSource.BasicAttack
+        };
+
+        if (stat != null)
+        {
+            if (enemy.isBurning && enemy.isBleeding)
+            {
+                ctx.multiplier *= stat.burnAndBleedDamageMultiplier;
+            }
+            if (enemy.isBurning)
+            {
+                ctx.bonusLifeSteal += stat.burnTargetLifeSteal;
+            }
+        }
+
+        CombatEventBus.PublishBasicAttackHit(enemy, ctx);
+        CombatEventBus.PublishAnyHit(enemy, ctx);
+        float dealt = enemy.TakeDamage(ctx);
+        if (stat != null && dealt > 0f && stat.baseBleedFraction > 0f)
+            enemy.ApplyBleed(dealt * stat.baseBleedFraction, 1f);
+        int stacks = VOID.CurrentStacks;
+        if (!enemy.isDead && stacks > 0)
+        {
+            enemy.TakeDamage(new DamageContext
+            {
+                baseDamage = stacks * (30f + (stat != null ? stat.voidBonusDamagePerStack : 0f)),
+                source = DamageSource.Void
+            });
+        }
+        manager?.OnAttackHit(new[] { enemy }, isCrit);
+    }
+
+    public bool TryBasicAttack(EnemyBase[] targets, float baseSkillMultiplier = 1f)
+    {
+        if (isDead || targets == null || targets.Length == 0) return false;
+        if (Time.time < _nextAttackTime) return false;
+
+        float attackRange = baseAttackRange * AttackRangeMultiplier();
+        bool anyInRange = false;
+        for (int i = 0; i < targets.Length && !anyInRange; i++)
+        {
+            EnemyBase enemy = targets[i];
+            if (enemy == null || enemy.isDead) continue;
+            Vector3 offset = enemy.transform.position - transform.position;
+            offset.y = 0f;
+            anyInRange = offset.sqrMagnitude <= attackRange * attackRange;
+        }
+        if (!anyInRange || !BeginAttack(ref _nextAttackTime, 1f)) return false;
+
+        int extraProjectiles = ExtraProjectileCount();
+        float extraProjMult = ExtraProjectileDamageMultiplier();
 
         for (int i = 0; i < targets.Length; i++)
         {
@@ -359,52 +626,58 @@ public class PlayerManager : MonoBehaviour
             offset.y = 0f;
             if (offset.sqrMagnitude > attackRange * attackRange) continue;
 
-            EnemyBase[] hit = { enemy };
             for (int projectile = 0; projectile <= extraProjectiles && !enemy.isDead; projectile++)
-            {
-            bool isCrit = UnityEngine.Random.value < critRate;
-            float dmg = (baseAttackDamage * baseSkillMultiplier * atk + extraDmg) * (projectile == 0 ? 1f : extraProjMult);
-            if (isCrit) dmg *= critDmg;
-
-            DamageContext ctx = new DamageContext
-            {
-                target = enemy,
-                baseDamage = dmg,
-                multiplier = dealtMult,
-                isCritical = isCrit,
-                source = DamageSource.BasicAttack
-            };
-
-            if (stat != null)
-            {
-                if (enemy.isBurning && enemy.isBleeding)
-                {
-                    ctx.multiplier *= stat.burnAndBleedDamageMultiplier;
-                }
-                if (enemy.isBurning)
-                {
-                    ctx.bonusLifeSteal += stat.burnTargetLifeSteal;
-                }
-            }
-
-            CombatEventBus.PublishBasicAttackHit(enemy, ctx);
-            CombatEventBus.PublishAnyHit(enemy, ctx);
-            float dealt = enemy.TakeDamage(ctx);
-            if (stat != null && dealt > 0f && stat.baseBleedFraction > 0f)
-                enemy.ApplyBleed(dealt * stat.baseBleedFraction, 1f);
-            int stacks = VOID.CurrentStacks;
-            if (!enemy.isDead && stacks > 0)
-            {
-                enemy.TakeDamage(new DamageContext
-                {
-                    baseDamage = stacks * (30f + (stat != null ? stat.voidBonusDamagePerStack : 0f)),
-                    source = DamageSource.Void
-                });
-            }
-            manager?.OnAttackHit(hit, isCrit);
-            }
+                HitEnemy(enemy, baseSkillMultiplier, projectile == 0 ? 1f : extraProjMult);
         }
 
         return true;
+    }
+
+    public bool TryMeleeAttack(MeleeAttackData data)
+    {
+        if (isDead || data == null || Time.time < _nextMeleeTime) return false;
+
+        float radius = data.radius * AttackRangeMultiplier();
+        EnemyBase nearest = CombatAttacks.FindNearestEnemy(transform.position, radius, _enemyBuffer);
+        if (nearest == null) return false;
+        if (!BeginAttack(ref _nextMeleeTime, data.cooldown)) return false;
+
+        Vector3 forward = CombatAttacks.Flatten(nearest.transform.position - transform.position);
+        CombatAttacks.FindEnemiesInArc(transform.position, forward, radius, data.arcAngle, _enemyBuffer);
+        _distanceComparison ??= CompareByDistance;
+        _enemyBuffer.Sort(_distanceComparison);
+
+        int hits = Mathf.Min(_enemyBuffer.Count, Mathf.Max(1, data.maxTargets));
+        for (int i = 0; i < hits; i++)
+            HitEnemy(_enemyBuffer[i], data.damageMultiplier, 1f);
+
+        return true;
+    }
+
+    public bool TryProjectileAttack(ProjectileAttackData data)
+    {
+        if (isDead || data == null || Time.time < _nextProjectileTime) return false;
+
+        EnemyBase nearest = CombatAttacks.FindNearestEnemy(transform.position, data.range * AttackRangeMultiplier(), _enemyBuffer);
+        if (nearest == null) return false;
+        if (!BeginAttack(ref _nextProjectileTime, data.cooldown)) return false;
+
+        float skillMultiplier = data.damageMultiplier;
+        float extraMult = ExtraProjectileDamageMultiplier();
+        int baseCount = Mathf.Max(1, data.count);
+
+        CombatAttacks.FireProjectiles(data, ExtraProjectileCount(), transform.position,
+            nearest.transform.position - transform.position, _volleyIndex++, CombatTeam.Player,
+            (enemy, shot) => HitEnemy(enemy, skillMultiplier, shot < baseCount ? 1f : extraMult), null);
+
+        return true;
+    }
+
+    private int CompareByDistance(EnemyBase a, EnemyBase b)
+    {
+        Vector3 origin = transform.position;
+        float da = (a.transform.position - origin).sqrMagnitude;
+        float db = (b.transform.position - origin).sqrMagnitude;
+        return da.CompareTo(db);
     }
 }

@@ -59,7 +59,13 @@ public static class SpatialQueryApi
     }
 
     public static int QueryProjectile(in SpatialGridData grid, float2 start, float2 end, float radius,
-        ushort layer, int excludedIndex)
+        ushort layer, int excludedIndex) => QueryProjectile(grid, start, end, radius, layer, excludedIndex, false);
+
+    public static int QueryProjectileAnyLayer(in SpatialGridData grid, float2 start, float2 end, float radius)
+        => QueryProjectile(grid, start, end, radius, 0, -1, true);
+
+    private static int QueryProjectile(in SpatialGridData grid, float2 start, float2 end, float radius,
+        ushort layer, int excludedIndex, bool anyLayer)
     {
         float extent = radius + grid.maxRadius.Value;
         int2 min = grid.GetCell(math.min(start, end) - extent);
@@ -75,7 +81,7 @@ public static class SpatialQueryApi
             for (int i = grid.cellOffsets[cell]; i < grid.cellOffsets[cell + 1]; i++)
             {
                 int index = grid.sortedEntityIndices[i];
-                if (index == excludedIndex || grid.sortedLayers[i] != layer)
+                if (index == excludedIndex || (!anyLayer && grid.sortedLayers[i] != layer))
                     continue;
 
                 float2 offset = start - grid.sortedPositions[i];

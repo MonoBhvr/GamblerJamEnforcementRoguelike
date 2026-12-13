@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 34
   itemName: joker card
   rarity: 1
+  icon: {fileID: 154112043, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Increases critical chance by 7%p and attack speed by 7%p."
   tags: 0500000009000000
   effects:
   - rid: 4187415448419042031

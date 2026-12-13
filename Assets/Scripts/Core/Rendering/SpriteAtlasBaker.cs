@@ -11,13 +11,18 @@ internal static class SpriteAtlasBaker
             throw new ArgumentException("Assign at least one sprite sheet.", nameof(sheets));
 
         var first = sheets[0];
+        int width = 0;
+        int height = 0;
         foreach (var sheet in sheets)
-            if (!sheet || sheet.width != first.width || sheet.height != first.height ||
-                sheet.graphicsFormat != first.graphicsFormat || sheet.mipmapCount != 1)
-                throw new ArgumentException("Sprite sheets must have the same size and format with mipmaps disabled.",
+        {
+            if (!sheet || sheet.graphicsFormat != first.graphicsFormat || sheet.mipmapCount != 1)
+                throw new ArgumentException("Sprite sheets must have the same format with mipmaps disabled.",
                     nameof(sheets));
+            width = math.max(width, sheet.width);
+            height = math.max(height, sheet.height);
+        }
 
-        var atlas = new Texture2DArray(first.width, first.height, sheets.Length, first.graphicsFormat,
+        var atlas = new Texture2DArray(width, height, sheets.Length, first.graphicsFormat,
             TextureCreationFlags.None)
         {
             name = "Indirect Sprite Atlas",
@@ -29,7 +34,7 @@ internal static class SpriteAtlasBaker
         {
             atlas.Apply(false, true);
             for (int i = 0; i < sheets.Length; i++)
-                Graphics.CopyTexture(sheets[i], 0, 0, atlas, i, 0);
+                Graphics.CopyTexture(sheets[i], 0, 0, 0, 0, sheets[i].width, sheets[i].height, atlas, i, 0, 0, 0);
             return atlas;
         }
         catch
@@ -39,7 +44,8 @@ internal static class SpriteAtlasBaker
         }
     }
 
-    public static AnimClipMeta[] BakeClips(SpriteClip[] clips, int sliceCount)
+    public static AnimClipMeta[] BakeClips(SpriteClip[] clips, int sliceCount, Texture2D[] sheets = null,
+        int atlasWidth = 0, int atlasHeight = 0)
     {
         if (clips == null || clips.Length == 0)
         {
@@ -69,6 +75,15 @@ internal static class SpriteAtlasBaker
                 math.any(offset < 0f) || math.any(end > 1.00001f) || !math.all(math.isfinite(end)) ||
                 !math.isfinite(clip.fps) || clip.dirRowStride < 0)
                 throw new ArgumentException($"Sprite clip {i} has an invalid atlas region.", nameof(clips));
+
+            if (sheets != null && atlasWidth > 0 && atlasHeight > 0 && clip.textureSlice < sheets.Length &&
+                sheets[clip.textureSlice])
+            {
+                var scale = new float2((float)sheets[clip.textureSlice].width / atlasWidth,
+                    (float)sheets[clip.textureSlice].height / atlasHeight);
+                cell *= scale;
+                offset *= scale;
+            }
 
             result[i] = new AnimClipMeta
             {

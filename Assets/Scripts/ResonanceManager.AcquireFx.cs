@@ -24,6 +24,7 @@ public partial class ResonanceManager
     public float fxMinTimeScale = 0.4f;
     public int fxMergeThreshold = 3;
     public int fxMaxConcurrent = 12;
+    public int fxSortingOrder = 100;
 
     private readonly List<ResonanceIconSlot> _ghostSlots = new List<ResonanceIconSlot>();
     private int _activeFx;
@@ -63,13 +64,14 @@ public partial class ResonanceManager
 
     private float FxTimeScale() => Mathf.Max(fxMinTimeScale, 1f / (1f + fxSpeedPerQueued * Mathf.Max(0, _activeFx - 1)));
 
-    public void PlayAcquire(ItemSO item)
+    public void PlayAcquire(ItemSO item, RectTransform handoff = null)
     {
-        if (item == null || item.icon == null || item.tags == null) return;
-        if (_activeFx >= fxMaxConcurrent) return;
-
-        RectTransform parent = GetFxParent();
-        if (parent == null) return;
+        RectTransform parent = item == null || item.icon == null || item.tags == null || _activeFx >= fxMaxConcurrent ? null : GetFxParent();
+        if (parent == null)
+        {
+            if (handoff != null) Destroy(handoff.gameObject);
+            return;
+        }
 
         List<ResonanceIconSlot> targets = new List<ResonanceIconSlot>();
         HashSet<resonance_id> seen = new HashSet<resonance_id>();
@@ -83,6 +85,7 @@ public partial class ResonanceManager
 
             if (slot.heldLevel < 0) slot.heldLevel = Mathf.Max(0, slot.shownLevel);
             if (slot.slotIndex < 0 && !_ghostSlots.Contains(slot)) _ghostSlots.Add(slot);
+            slot.inFlight++;
             targets.Add(slot);
         }
 
@@ -91,7 +94,7 @@ public partial class ResonanceManager
         _nextFxStart = startAt + fxStartInterval;
         SpawnBlock block = AllocateSpawnBlock(Mathf.Max(1, targets.Count));
         _activeFx++;
-        StartCoroutine(ItemFxRoutine(item.icon, parent, targets, startAt - now, block));
+        StartCoroutine(ItemFxRoutine(item.icon, parent, targets, startAt - now, block, handoff));
     }
 
     private ResonanceIconSlot GetIconSlot(resonance_id id)
@@ -108,9 +111,22 @@ public partial class ResonanceManager
         for (int i = 0; i < iconSlots.Count; i++)
         {
             ResonanceIconSlot slot = iconSlots[i];
-            if (slot != null && slot.image != null && slot.image.transform.parent is RectTransform parent) return parent;
+            if (slot != null && slot.image != null && slot.image.transform.parent is RectTransform parent)
+            {
+                EnsureFxSorting(parent);
+                return parent;
+            }
         }
         return null;
+    }
+
+    private void EnsureFxSorting(RectTransform parent)
+    {
+        Canvas canvas = parent.GetComponent<Canvas>();
+        if (canvas == null) canvas = parent.gameObject.AddComponent<Canvas>();
+        if (canvas.isRootCanvas) return;
+        canvas.overrideSorting = true;
+        canvas.sortingOrder = fxSortingOrder;
     }
 
     private static Vector3 GetCanvasLocalPoint(RectTransform local, Vector2 normalized, bool center)
@@ -160,7 +176,7 @@ public partial class ResonanceManager
         return GetCanvasLocalPoint(parent, Vector2.zero, true);
     }
 
-    private IEnumerator ItemFxRoutine(Sprite icon, RectTransform parent, List<ResonanceIconSlot> targets, float delay, SpawnBlock block)
+    private IEnumerator ItemFxRoutine(Sprite icon, RectTransform parent, List<ResonanceIconSlot> targets, float delay, SpawnBlock block, RectTransform handoff)
     {
         for (float wait = 0f; wait < delay; wait += Time.unscaledDeltaTime) yield return null;
 
@@ -172,21 +188,53 @@ public partial class ResonanceManager
 
         int count = Mathf.Max(1, targets.Count);
         List<Image> copies = new List<Image>(count);
-        Image first = CreateFxImage("Acquire Item", parent, icon, fxItemSize);
-        first.transform.SetAsLastSibling();
-        copies.Add(first);
-
-        RectTransform firstRect = (RectTransform)first.transform;
-        firstRect.localPosition = origin;
-        firstRect.localScale = Vector3.zero;
-
-        for (float elapsed = 0f; elapsed < growDuration; elapsed += Time.unscaledDeltaTime)
+        Image first;
+        RectTransform firstRect;
+        if (handoff != null)
         {
-            float t = Mathf.Clamp01(elapsed / growDuration);
-            firstRect.localScale = Vector3.one * EaseOutBack(t, 2f);
-            yield return null;
+            first = handoff.GetComponent<Image>();
+            firstRect = handoff;
+            Vector2 fromSize = handoff.rect.size;
+            handoff.SetParent(parent, true);
+            handoff.anchorMin = handoff.anchorMax = handoff.pivot = new Vector2(0.5f, 0.5f);
+            handoff.SetAsLastSibling();
+            Vector3 fromPosition = handoff.localPosition;
+            Vector3 fromScale = handoff.localScale;
+            handoff.sizeDelta = fromSize;
+            copies.Add(first);
+
+            for (float elapsed = 0f; elapsed < growDuration; elapsed += Time.unscaledDeltaTime)
+            {
+                float t = Mathf.Clamp01(elapsed / growDuration);
+                float move = EaseOutCubic(t);
+                float size = EaseOutBack(t, 2f);
+                handoff.localPosition = Vector3.LerpUnclamped(fromPosition, origin, move);
+                handoff.localScale = Vector3.LerpUnclamped(fromScale, Vector3.one, move);
+                handoff.sizeDelta = Vector2.LerpUnclamped(fromSize, Vector2.one * fxItemSize, size);
+                yield return null;
+            }
+            handoff.localPosition = origin;
+            handoff.localScale = Vector3.one;
+            handoff.sizeDelta = Vector2.one * fxItemSize;
         }
-        firstRect.localScale = Vector3.one;
+        else
+        {
+            first = CreateFxImage("Acquire Item", parent, icon, fxItemSize);
+            first.transform.SetAsLastSibling();
+            copies.Add(first);
+
+            firstRect = (RectTransform)first.transform;
+            firstRect.localPosition = origin;
+            firstRect.localScale = Vector3.zero;
+
+            for (float elapsed = 0f; elapsed < growDuration; elapsed += Time.unscaledDeltaTime)
+            {
+                float t = Mathf.Clamp01(elapsed / growDuration);
+                firstRect.localScale = Vector3.one * EaseOutBack(t, 2f);
+                yield return null;
+            }
+            firstRect.localScale = Vector3.one;
+        }
 
         for (int i = 1; i < count; i++)
         {
@@ -245,6 +293,7 @@ public partial class ResonanceManager
         done();
 
         if (slot == null) yield break;
+        slot.inFlight = Mathf.Max(0, slot.inFlight - 1);
         slot.pendingSteps++;
         if (!slot.stepping) StartCoroutine(StepRoutine(slot));
     }
@@ -319,6 +368,8 @@ public partial class ResonanceManager
         }
 
         slot.stepping = false;
+        if (slot.inFlight > 0) yield break;
+
         slot.heldLevel = -1;
         _ghostSlots.Remove(slot);
     }

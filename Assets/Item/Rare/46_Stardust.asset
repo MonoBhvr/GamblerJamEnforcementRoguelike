@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 46
   itemName: Stardust
   rarity: 1
+  icon: {fileID: 1611203271, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Creates stardust inside the explosion radius of a small Void. Increases base stardust damage per second by 50, trail width by 0.5m, and duration by 1s."
   tags: 040000000b000000
   effects:
   - rid: 4187415448419050009

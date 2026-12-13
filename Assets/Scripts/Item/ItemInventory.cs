@@ -1,11 +1,24 @@
+using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class ItemInventory : MonoBehaviour
 {
     public static ItemInventory Instance { get; private set; }
 
     public List<ItemSO> items = new List<ItemSO>();
+
+    public Canvas popupCanvas;
+    public GameObject popupPrefab;
+    public float popupDuration = 3f;
+    public float popupEnterDuration = 0.35f;
+    public float popupExitDuration = 0.15f;
+
+    private readonly HashSet<ItemSO> _seenItems = new HashSet<ItemSO>();
+    private readonly Queue<ItemSO> _popupQueue = new Queue<ItemSO>();
+    private bool _popupRunning;
 
     private readonly Dictionary<ItemSO, List<List<ItemEffectRuntime>>> _activeRuntimes = new Dictionary<ItemSO, List<List<ItemEffectRuntime>>>();
     private readonly List<ItemEffectRuntime> _tickList = new List<ItemEffectRuntime>();
@@ -48,7 +61,96 @@ public class ItemInventory : MonoBehaviour
         items.Add(item);
         EquipRuntimes(item);
         RecalculateResonanceLevels();
-        if (ResonanceManager.Instance != null) ResonanceManager.Instance.PlayAcquire(item);
+        if (popupCanvas != null && popupPrefab != null && _seenItems.Add(item))
+        {
+            _popupQueue.Enqueue(item);
+            if (!_popupRunning) StartCoroutine(PopupRoutine());
+        }
+        else if (ResonanceManager.Instance != null)
+        {
+            ResonanceManager.Instance.PlayAcquire(item);
+        }
+    }
+
+    private IEnumerator PopupRoutine()
+    {
+        _popupRunning = true;
+        if (GameManager.Instance != null) GameManager.Instance.holdTime = true;
+
+        while (_popupQueue.Count > 0)
+        {
+            ItemSO item = _popupQueue.Dequeue();
+            GameObject go = Instantiate(popupPrefab, popupCanvas.transform, false);
+            TMP_Text nameText = FindText(go.transform, "Name");
+            TMP_Text descText = FindText(go.transform, "Description");
+            Image icon = null;
+            Transform iconTransform = go.transform.Find("Icon");
+            if (iconTransform != null) icon = iconTransform.GetComponent<Image>();
+
+            if (icon != null)
+            {
+                icon.sprite = item.icon;
+                icon.preserveAspect = true;
+                icon.enabled = item.icon != null;
+            }
+            if (nameText != null) nameText.text = item.itemName;
+            if (descText != null) descText.text = item.description;
+
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)go.transform);
+
+            Transform popupTransform = go.transform;
+            popupTransform.localScale = Vector3.zero;
+            for (float t = 0f; t < popupEnterDuration; t += Time.unscaledDeltaTime)
+            {
+                popupTransform.localScale = Vector3.one * EaseOutBack(t / popupEnterDuration);
+                yield return null;
+            }
+            popupTransform.localScale = Vector3.one;
+
+            float end = Time.unscaledTime + popupDuration;
+            yield return null;
+            while (Time.unscaledTime < end && !Input.anyKeyDown) yield return null;
+
+            RectTransform handoff = null;
+            if (icon != null && icon.enabled)
+            {
+                handoff = (RectTransform)icon.transform;
+                Vector2 size = handoff.rect.size;
+                handoff.SetParent(popupCanvas.transform, true);
+                handoff.SetAsLastSibling();
+                handoff.sizeDelta = size;
+                LayoutElement element = icon.GetComponent<LayoutElement>();
+                if (element != null) Destroy(element);
+            }
+
+            for (float t = 0f; t < popupExitDuration; t += Time.unscaledDeltaTime)
+            {
+                float k = t / popupExitDuration;
+                popupTransform.localScale = Vector3.one * (1f - k * k * k);
+                yield return null;
+            }
+
+            Destroy(go);
+            if (ResonanceManager.Instance != null) ResonanceManager.Instance.PlayAcquire(item, handoff);
+            else if (handoff != null) Destroy(handoff.gameObject);
+        }
+
+        if (GameManager.Instance != null) GameManager.Instance.holdTime = false;
+        _popupRunning = false;
+    }
+
+    private static float EaseOutBack(float t)
+    {
+        const float c1 = 2.2f;
+        const float c3 = c1 + 1f;
+        t = Mathf.Clamp01(t) - 1f;
+        return 1f + c3 * t * t * t + c1 * t * t;
+    }
+
+    private static TMP_Text FindText(Transform root, string childName)
+    {
+        Transform t = root.Find("Texts/" + childName);
+        return t != null ? t.GetComponent<TMP_Text>() : null;
     }
 
     public bool RemoveItem(ItemSO item)

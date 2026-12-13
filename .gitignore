@@ -30,6 +30,10 @@ ExportedObj/
 .*
 !.gitignore
 
+# Fonts
+/Assets/Fonts/
+/Assets/Fonts.meta
+
 /Assets/RafaelMatos/
 /Assets/RafaelMatos.meta
 /Assets/ExAsset/

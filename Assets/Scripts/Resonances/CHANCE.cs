@@ -19,6 +19,9 @@ public class CHANCE : Resonance
     private static readonly float[] PassiveCriticalRateIncreasePerLevel =
         { 0f, 0f, 0f, 0.05f, 0.025f, 0.025f, 0.025f, 0.025f, 0.025f, 0.025f, 0.05f, 0.1f };
 
+    private static readonly float[] LuckByLevel =
+        { 0f, 0f, 0f, 0.1f, 0.15f, 0.2f, 0.3f, 0.4f, 0.5f, 0.65f, 0.8f, 2f };
+
     private static readonly int[] MaxRouletteGauge =
         { 0, 0, 0, 100, 95, 90, 85, 80, 70, 60, 55, 5 };
 
@@ -138,6 +141,7 @@ public class CHANCE : Resonance
             for (int lv = firstLv; lv <= endLv; lv++)
             {
                 Stat.Instance.DoEffect(StatType.CriticalRate, PassiveCriticalRateIncreasePerLevel[lv] * direction, 0f);
+                Stat.Instance.DoEffect(StatType.Luck, (LuckByLevel[lv] - LuckByLevel[lv - 1]) * direction, 0f);
             }
             lastLv = level;
         }

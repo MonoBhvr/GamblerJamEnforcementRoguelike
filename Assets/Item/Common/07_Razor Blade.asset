@@ -16,6 +16,7 @@ MonoBehaviour:
   itemName: Razor Blade
   rarity: 0
   icon: {fileID: -1295733034, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Decreases the move speed of <Bleed>ing enemies by 10%p."
   tags: 07000000
   effects:
   - rid: 4187415448419042006

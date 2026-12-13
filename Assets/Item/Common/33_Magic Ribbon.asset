@@ -16,6 +16,7 @@ MonoBehaviour:
   itemName: Magic Ribbon
   rarity: 0
   icon: {fileID: -1058168063, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Increases move speed by 5%p."
   tags: 0b000000
   effects:
   - rid: 4187415448419042030

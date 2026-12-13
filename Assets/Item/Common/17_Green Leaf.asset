@@ -16,6 +16,7 @@ MonoBehaviour:
   itemName: Green Leaf
   rarity: 0
   icon: {fileID: 1830066900, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Increases dodge chance by 5%p inside a Nature Zone."
   tags: 06000000
   effects:
   - rid: 4187415448419050002

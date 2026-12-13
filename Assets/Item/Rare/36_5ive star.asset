@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 36
   itemName: 5ive star
   rarity: 1
+  icon: {fileID: -1847456881, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "On a successful dodge, increases critical damage by 15%p. Stacks up to 5 times. Lasts 10s."
   tags: 0b00000009000000
   effects:
   - rid: 4187415448419050005

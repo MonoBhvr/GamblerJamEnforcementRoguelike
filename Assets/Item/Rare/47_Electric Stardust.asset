@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 47
   itemName: Electric Stardust
   rarity: 1
+  icon: {fileID: 2062335288, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Enemies damaged by stardust receive 1 additional Shock stack."
   tags: 020000000b000000
   effects:
   - rid: 4187415448419042044

@@ -210,23 +210,9 @@ float3 GetBillboardShadowPositionWS(float3 positionOS, out float3 normalWS)
     spriteXY -= _Pivot.xy;
 
     float3 worldUp = float3(0, 1, 0);
-    #if defined(BILLBOARD_ROTATED)
-        float3 planeNormal = -GetViewForwardDir();
-        float3 camRight = cross(worldUp, planeNormal);
-        camRight = dot(camRight, camRight) > 1e-8 ? normalize(camRight) : float3(1, 0, 0);
-        float3 camUp = cross(planeNormal, camRight);
-        float3 axisX = unity_ObjectToWorld._m00_m10_m20;
-        float3 axisY = unity_ObjectToWorld._m01_m11_m21;
-        float2 rot = float2(dot(axisX, camRight), dot(axisX, camUp));
-        float2 rotY = float2(dot(axisY, camRight), dot(axisY, camUp));
-        rot = dot(rot, rot) > 1e-8 ? normalize(rot)
-            : (dot(rotY, rotY) > 1e-8 ? normalize(float2(rotY.y, -rotY.x)) : float2(1, 0));
-        spriteXY = float2(rot.x * spriteXY.x - rot.y * spriteXY.y, rot.y * spriteXY.x + rot.x * spriteXY.y);
-    #else
-        float3 toCamera = GetCameraPositionWS() - pivotWS;
-        float3 camRight = cross(worldUp, toCamera);
-        camRight = dot(camRight, camRight) > 1e-8 ? normalize(camRight) : float3(1, 0, 0);
-    #endif
+    float3 toCamera = GetCameraPositionWS() - pivotWS;
+    float3 camRight = cross(worldUp, toCamera);
+    camRight = dot(camRight, camRight) > 1e-8 ? normalize(camRight) : float3(1, 0, 0);
     normalWS = normalize(cross(camRight, worldUp));
     return pivotWS + camRight * spriteXY.x + worldUp * spriteXY.y;
 }

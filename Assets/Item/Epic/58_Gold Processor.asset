@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 58
   itemName: Gold Processor
   rarity: 2
+  icon: {fileID: 1646621017, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Every 10 gold gained increases critical damage by 2%p and critical chance by 2%p. Lasts 20s. Stackable."
   tags: 0a00000009000000
   effects:
   - rid: 4187415448419050022

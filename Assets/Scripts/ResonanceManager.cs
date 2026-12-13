@@ -15,6 +15,7 @@ public class ResonanceIconSlot
 
     [NonSerialized] public int heldLevel = -1;
     [NonSerialized] public int pendingSteps;
+    [NonSerialized] public int inFlight;
     [NonSerialized] public bool stepping;
 
     [NonSerialized] public int shownLevel = -1;

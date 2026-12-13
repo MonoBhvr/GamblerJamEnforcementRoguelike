@@ -14,8 +14,8 @@ public class Chest : Interaction
     public bool needMoney = false;
     public int price;
 
-    private Stat _stat;
-    private GameManager _gameManager;
+    private Stat _stat => Stat.Instance;
+    private GameManager _gameManager => GameManager.Instance != null ? GameManager.Instance : FindObjectOfType<GameManager>();
 
     private bool _opened;
 
@@ -29,6 +29,8 @@ public class Chest : Interaction
 
     protected override bool CanInteract => !_opened;
 
+    protected override string PromptText => needMoney ? base.PromptText + "\n" + price : base.PromptText;
+
     protected override void Interact()
     {
         if (Open())
@@ -38,31 +40,33 @@ public class Chest : Interaction
     protected override void OnEnable()
     {
         base.OnEnable();
-        _stat = Stat.Instance;
-        _gameManager = GameManager.Instance;
-        if (_gameManager == null)
-            _gameManager = FindObjectOfType<GameManager>();
         _anim =  GetComponent<Animator>();
         if (_anim != null)
             _anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
-        if (_gameManager == null)
+        GameManager gm = _gameManager;
+        if (gm == null)
             return;
-        float range = _gameManager.chestPriceRangePercent / 100f;
-        int maxPrice = Mathf.RoundToInt(_gameManager.chestPrice * (1f + range));
-        int minPrice = Mathf.RoundToInt(_gameManager.chestPrice * (1f - range));
+        float range = gm.chestPriceRangePercent / 100f;
+        int maxPrice = Mathf.RoundToInt(gm.chestPrice * (1f + range));
+        int minPrice = Mathf.RoundToInt(gm.chestPrice * (1f - range));
 
         price = Random.Range(minPrice, maxPrice + 1);
     }
     
     public bool Open()
     {
+        if (_stat == null)
+            return false;
+        if (_anim == null)
+            _anim = GetComponent<Animator>();
         if (needMoney)
         {
             if (_stat.gold < price)
                 return false;
             _stat.gold -= price;
         }
-        _anim.SetTrigger("Open");
+        if (_anim != null)
+            _anim.SetTrigger("Open");
 
         ItemSO picked = null;
         int roll = Random.Range(0, 100);

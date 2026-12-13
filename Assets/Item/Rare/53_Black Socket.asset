@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 53
   itemName: Black Socket
   rarity: 1
+  icon: {fileID: 1382656421, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Increases additional projectile damage multiplier by 1%p per Void stack."
   tags: 040000000a000000
   effects:
   - rid: 7600000000000005300

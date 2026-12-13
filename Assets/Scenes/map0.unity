@@ -4104,7 +4104,6 @@ GameObject:
   - component: {fileID: 515115713}
   - component: {fileID: 515115715}
   - component: {fileID: 515115716}
-  - component: {fileID: 515115717}
   - component: {fileID: 515115718}
   m_Layer: 0
   m_Name: Layered Terrain
@@ -4187,6 +4186,9 @@ MonoBehaviour:
   spriteAtlas: {fileID: 0}
   spriteSheets:
   - {fileID: 2800000, guid: 6510ca22eb534c68bfea84fefd0d3bfd, type: 3}
+  - {fileID: 2800000, guid: 97856caa26bc7bc4eacb481632ac0b3d, type: 3}
+  - {fileID: 2800000, guid: bae84c14b6e445388985e8c776aba1da, type: 3}
+  - {fileID: 2800000, guid: 7dd18ea487e548889cf29f4c1f17f0cb, type: 3}
   spriteClips:
   - textureSlice: 0
     frameCount: 6
@@ -4195,6 +4197,46 @@ MonoBehaviour:
     cellUVSize: {x: 0.041666668, y: 1}
     baseUVOffset: {x: 0, y: 0}
     colsPerRow: 24
+    dirRowStride: 0
+  - textureSlice: 1
+    frameCount: 2
+    fps: 60
+    flags: 2
+    cellUVSize: {x: 0.125, y: 1}
+    baseUVOffset: {x: 0, y: 0}
+    colsPerRow: 8
+    dirRowStride: 0
+  - textureSlice: 2
+    frameCount: 6
+    fps: 10
+    flags: 3
+    cellUVSize: {x: 0.041666668, y: 1}
+    baseUVOffset: {x: 0, y: 0}
+    colsPerRow: 24
+    dirRowStride: 0
+  - textureSlice: 3
+    frameCount: 4
+    fps: 12.5
+    flags: 2
+    cellUVSize: {x: 0.0625, y: 0.33333334}
+    baseUVOffset: {x: 0, y: 0}
+    colsPerRow: 16
+    dirRowStride: 0
+  - textureSlice: 3
+    frameCount: 4
+    fps: 12.5
+    flags: 2
+    cellUVSize: {x: 0.0625, y: 0.33333334}
+    baseUVOffset: {x: 0, y: 0.33333334}
+    colsPerRow: 16
+    dirRowStride: 0
+  - textureSlice: 3
+    frameCount: 4
+    fps: 12.5
+    flags: 2
+    cellUVSize: {x: 0.0625, y: 0.33333334}
+    baseUVOffset: {x: 0, y: 0.66666667}
+    colsPerRow: 16
     dirRowStride: 0
   spriteActors:
   - {fileID: 483990293}
@@ -4215,23 +4257,6 @@ MonoBehaviour:
   enemyPushMargin: 0.08
   initialEnemyCount: 199999
   initialEnemyScale: 0.34
---- !u!114 &515115717
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 515115712}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f25c63ba2776419e956af9ee9c8f9aaa, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyPursuitTest
-  simulation: {fileID: 515115716}
-  spawnPosition: {x: 0.5, y: 1, z: -3.3}
-  layerId: 0
-  enemyScale: 0.72
-  enemySpeed: 2.75
 --- !u!114 &515115718
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10110,6 +10135,7 @@ GameObject:
   - component: {fileID: 1025738472}
   - component: {fileID: 1025738471}
   - component: {fileID: 1025738474}
+  - component: {fileID: 1025738480}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -10117,6 +10143,23 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1025738480
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1025738470}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e1db52202f380149bbbb2501fcd56be, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterManager
+  characters:
+  - {fileID: 11400000, guid: db13b5cffe2a4eb8b7920ff5ae911579, type: 2}
+  - {fileID: 11400000, guid: a873fa45d9c74016ad4d0a732beaa94f, type: 2}
+  - {fileID: 11400000, guid: 52a3ff6d980946ff91a7efd91fa3f9d6, type: 2}
+  startIndex: 0
 --- !u!114 &1025738471
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10208,7 +10251,7 @@ MonoBehaviour:
   itemList: {fileID: 11400000, guid: 19435cc2225f96c4fa3809f5e92856bb, type: 2}
   chestPrice: 100
   chestPriceRangePercent: 6
-  shopRarityPrices: 3200000064000000c800000090010000
+  shopRarityPrices: 64000000c8000000f4010000bc020000
   shopRerollPrice: 20
   shopRerollIncrease: 10
   onESC: 0
@@ -12573,7 +12616,7 @@ MonoBehaviour:
   maxRadius: 30
   createKey: 103
   expandKey: 104
-  resetKey: 106
+  resetKey: 107
   spawnBlossomKey: 13
   createOnStart: 1
 --- !u!4 &1737502745

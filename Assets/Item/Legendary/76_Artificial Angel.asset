@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 76
   itemName: Artificial Angel
   rarity: 3
+  icon: {fileID: -1173644955, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "On a successful dodge, fires 5 homing projectiles at nearby enemies (base projectile damage 100). Recovers HP equal to 50% of the damage they deal. Increases attack speed by 30%p."
   tags: 080000000b0000000a000000
   effects:
   - rid: 7600000000000007600

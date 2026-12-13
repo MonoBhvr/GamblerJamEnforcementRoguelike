@@ -16,6 +16,7 @@ public class ItemSO : ScriptableObject
     public string itemName;
     public Rarity rarity;
     public Sprite icon;
+    [TextArea(2, 6)] public string description;
     public List<resonance_id> tags;
     public bool replacementOnly;
 

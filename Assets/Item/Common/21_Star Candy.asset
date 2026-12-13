@@ -16,6 +16,7 @@ MonoBehaviour:
   itemName: Star Candy
   rarity: 0
   icon: {fileID: -1534951050, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Increases attack speed by 2.5%p and move speed by 2.5%p."
   tags: 0b000000
   effects:
   - rid: 4187415448419042018

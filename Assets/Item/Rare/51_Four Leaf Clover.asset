@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 51
   itemName: Four Leaf Clover
   rarity: 1
+  icon: {fileID: -188096662, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Increases Luck by 20%p inside a Nature Zone. Each time the roulette triggers, that Nature Zone's radius increases by 0.5m. Increases the max radius by 1m."
   tags: 0600000009000000
   effects:
   - rid: 7600000000000005100

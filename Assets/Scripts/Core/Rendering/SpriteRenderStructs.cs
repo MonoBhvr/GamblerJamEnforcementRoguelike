@@ -27,12 +27,22 @@ public struct SpriteClip
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
 internal struct SpriteInstanceData
 {
-    public const int Stride = 32;
+    public const int Stride = 36;
     public float3 worldPos;
     public float scale;
     public float2 facingDir;
     public float stateStartTime;
     public uint packedMeta;
+    public uint color;
+
+    public static uint PackColor(Color color, float strength)
+    {
+        uint r = (uint)math.round(math.saturate(color.r) * 255f);
+        uint g = (uint)math.round(math.saturate(color.g) * 255f);
+        uint b = (uint)math.round(math.saturate(color.b) * 255f);
+        uint a = (uint)math.round(math.saturate(strength) * 255f);
+        return r | (g << 8) | (b << 16) | (a << 24);
+    }
 
     public static uint Pack(ushort clip, float speed, byte flags)
     {

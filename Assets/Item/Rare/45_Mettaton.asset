@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 45
   itemName: Mettaton
   rarity: 1
+  icon: {fileID: -1099097093, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Increases roulette charge per hit by 5 while <HARDCORE!!>."
   tags: 0700000009000000
   effects:
   - rid: 4187415448419050008

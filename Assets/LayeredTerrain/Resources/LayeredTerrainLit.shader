@@ -62,6 +62,7 @@ Shader "Enforcement/Layered Terrain"
             #include "Assets/ExAsset/HybridLighting/Shaders/HybridVisibility.hlsl"
             #include "Assets/Shaders/NatureZoneGrass.hlsl"
             #include "Assets/Shaders/Carpet.hlsl"
+            #include "Assets/Shaders/OcclusionHole.hlsl"
 
             TEXTURE2D(_TerrainAtlas);
             SAMPLER(sampler_TerrainAtlas);
@@ -103,6 +104,7 @@ Shader "Enforcement/Layered Terrain"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                OcclusionHoleClip(input.positionWS, input.positionCS.xy);
                 SurfaceData surface;
                 InitializeStandardLitSurfaceData(input.uv, surface);
                 if (_TerrainAtlasCount > 0.5)

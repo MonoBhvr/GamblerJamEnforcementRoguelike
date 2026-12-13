@@ -12,12 +12,49 @@ public abstract class Interaction : MonoBehaviour
     public bool InRange { get; private set; }
     public bool IsNearest { get; private set; }
 
+    [SerializeField] protected Vector3 promptOffset = new Vector3(0f, 1.5f, 0f);
+
+    [SerializeField] private GameObject promptPrefab;
+
+    private InteractionPrompt _prompt;
+
     protected virtual bool CanInteract => true;
+
+    protected virtual string PromptText => "[" + InteractKey + "]";
 
     protected abstract void Interact();
 
     protected virtual void OnEnter() { }
     protected virtual void OnExit() { }
+
+    private InteractionPrompt EnsurePrompt()
+    {
+        if (_prompt != null) return _prompt;
+
+        GameManager gm = GameManager.Instance;
+        GameObject prefab = gm != null && gm.interactionPromptPrefab != null ? gm.interactionPromptPrefab : promptPrefab;
+        if (prefab == null) return null;
+
+        GameObject go = Instantiate(prefab);
+        _prompt = go.GetComponent<InteractionPrompt>();
+        if (_prompt == null) _prompt = go.AddComponent<InteractionPrompt>();
+        _prompt.Bind(transform, promptOffset);
+        return _prompt;
+    }
+
+    private void UpdatePrompt()
+    {
+        if (!IsNearest)
+        {
+            if (_prompt != null) _prompt.SetVisible(false);
+            return;
+        }
+
+        InteractionPrompt prompt = EnsurePrompt();
+        if (prompt == null) return;
+        prompt.SetText(PromptText);
+        prompt.SetVisible(true);
+    }
 
     protected virtual void OnEnable()
     {
@@ -27,6 +64,11 @@ public abstract class Interaction : MonoBehaviour
     protected virtual void OnDisable()
     {
         Active.Remove(this);
+        if (_prompt != null)
+        {
+            Destroy(_prompt.gameObject);
+            _prompt = null;
+        }
         if (InRange)
         {
             InRange = false;
@@ -41,7 +83,7 @@ public abstract class Interaction : MonoBehaviour
         if (player == null) return;
 
         float sqr = (player.transform.position - transform.position).sqrMagnitude;
-        bool inRange = CanInteract && sqr <= interactRadius * interactRadius;
+        bool inRange = CanInteract && !player.controlLocked && sqr <= interactRadius * interactRadius;
 
         if (inRange != InRange)
         {
@@ -50,6 +92,7 @@ public abstract class Interaction : MonoBehaviour
         }
 
         IsNearest = inRange && IsClosest(player.transform.position, sqr);
+        UpdatePrompt();
 
         if (IsNearest && Input.GetKeyDown(InteractKey))
             Interact();

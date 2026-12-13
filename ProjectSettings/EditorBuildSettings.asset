@@ -8,6 +8,48 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
-  m_configObjects:
+  - enabled: 1
+    path: Assets/Scenes/map1.unity
+    guid: f6a8b0c2d4e34f7a9b1c3d5e7f9a1b24
+  - enabled: 1
+    path: Assets/Scenes/map2.unity
+    guid: d5f7b9c1e3a04b6d8f2a4c6e8b0d1f32
+  - enabled: 1
+    path: Assets/Scenes/map1_1.unity
+    guid: b8c0d2e4f6a74b9c0d1e3f5a7b9c1d26
+    - enabled: 1
+    path: Assets/Scenes/Stage01.unity
+    guid: 7e2f38df976b5a9dacf629e202bca0d8
+  - enabled: 1
+    path: Assets/Scenes/Stage02.unity
+    guid: c71300daef3552f79eed90189953c4ad
+  - enabled: 1
+    path: Assets/Scenes/Stage03.unity
+    guid: 3d0e34b0b6185c718857f3f168024b5b
+  - enabled: 1
+    path: Assets/Scenes/Stage04.unity
+    guid: 11dd34b01a2e5e9b91f869c4d21a9e8b
+  - enabled: 1
+    path: Assets/Scenes/Stage05.unity
+    guid: 933d8ce36c0953d9ba5a7e7e02fd7ec1
+  - enabled: 1
+    path: Assets/Scenes/Stage06.unity
+    guid: 6a58b7e3e9f55bfd88d53b1d13b5978f
+  - enabled: 1
+    path: Assets/Scenes/Stage07.unity
+    guid: 435fc2334a49530da06229e708cead8d
+  - enabled: 1
+    path: Assets/Scenes/Stage08.unity
+    guid: c24a61e94c6e54e3a8ea3dadf788b8e9
+  - enabled: 1
+    path: Assets/Scenes/Stage09.unity
+    guid: 4f853f8a8e6a5b22909e3afcccb1c92d
+  - enabled: 1
+    path: Assets/Scenes/Stage10.unity
+    guid: e442dd6f4e685f469b9052b51321867a
+  - enabled: 1
+    path: Assets/Scenes/Stage11.unity
+    guid: 5c93ab41e3df50a5beb4de6df00df56a
+m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

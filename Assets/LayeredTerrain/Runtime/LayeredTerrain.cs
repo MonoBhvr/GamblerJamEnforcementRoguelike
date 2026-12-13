@@ -113,7 +113,7 @@ namespace Enforcement.LayeredTerrain
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 go.AddComponent<MeshCollider>().sharedMesh = mesh;
                 var renderer = go.AddComponent<MeshRenderer>();
-                renderer.shadowCastingMode = ShadowCastingMode.On;
+                renderer.shadowCastingMode = layer.castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
                 renderer.receiveShadows = true;
                 var block = new MaterialPropertyBlock();
                 block.SetColor(BaseColorId, layer.color);
@@ -141,7 +141,7 @@ namespace Enforcement.LayeredTerrain
                 renderer.SetPropertyBlock(block);
                 builtLayers++;
 
-                if (topTriangles != null && topFloors != null)
+                if (layer.castShadows && topTriangles != null && topFloors != null)
                     BuildOccluders(topTriangles, topFloors, root.hideFlags);
             }
         }

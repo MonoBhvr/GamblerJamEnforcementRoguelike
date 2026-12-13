@@ -16,6 +16,7 @@ MonoBehaviour:
   itemName: Watering Can
   rarity: 0
   icon: {fileID: -941824935, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Increases the initial radius of Nature Zones by 1m."
   tags: 06000000
   effects:
   - rid: 4187415448419042026

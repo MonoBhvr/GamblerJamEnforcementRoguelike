@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 66
   itemName: Frostbite
   rarity: 2
+  icon: {fileID: -1250852598, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Deals damage over time to <Freeze>d enemies (base 300 per second)."
   tags: 03000000
   effects:
   - rid: 4187415448419042050

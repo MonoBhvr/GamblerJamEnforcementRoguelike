@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 60
   itemName: Electric Funeral
   rarity: 2
+  icon: {fileID: -1390634256, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "While <OVERDOSE!!!!!> and <HARDCORE!!> are both active, increases <Lightning> damage by 50%. Enemies hit by <Lightning> take <Bleed> damage equal to 30% of that damage. Increases ATK by 15%p, attack speed by 15%p, and base <Bleed> buildup by 5%p."
   tags: 020000000500000007000000
   effects:
   - rid: 7600000000000006000

@@ -466,6 +466,7 @@ MonoBehaviour:
   useRectangleSprites: 0
   spriteSheets:
   - {fileID: 2800000, guid: 6510ca22eb534c68bfea84fefd0d3bfd, type: 3}
+  - {fileID: 2800000, guid: 97856caa26bc7bc4eacb481632ac0b3d, type: 3}
   spriteClips:
   - textureSlice: 0
     frameCount: 6
@@ -474,6 +475,14 @@ MonoBehaviour:
     cellUVSize: {x: 0.041666668, y: 1}
     baseUVOffset: {x: 0, y: 0}
     colsPerRow: 24
+    dirRowStride: 0
+  - textureSlice: 1
+    frameCount: 2
+    fps: 60
+    flags: 2
+    cellUVSize: {x: 0.125, y: 1}
+    baseUVOffset: {x: 0, y: 0}
+    colsPerRow: 8
     dirRowStride: 0
   spriteActors:
   - {fileID: 483990293}

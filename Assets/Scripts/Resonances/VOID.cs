@@ -17,7 +17,7 @@ public class VOID : Resonance
         { 0, 0, 0, 5, 6, 7, 9, 11, 13, 16, 20, int.MaxValue };
 
     private static readonly float[] SmallVoidSpawnChanceFromEffectTable =
-        { 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0.05f, 0.1f, 0.15f, 0.25f };
+        { 0f, 0f, 0f, 0.05f, 0.07f, 0.1f, 0.15f, 0.17f, 0.2f, 0.25f, 0.3f, 0.5f };
 
     private static readonly float[] SmallVoidPullRadius =
         { 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 2f, 2.5f, 3f, 6f };
@@ -80,7 +80,7 @@ public class VOID : Resonance
 
     public override void OnAttackHit(EnemyBase[] enemies, bool isCritical = false)
     {
-        if (enemies == null || resonanceLv < 8) return;
+        if (enemies == null || resonanceLv < 3) return;
         float chance = SmallVoidSpawnChanceFromEffectTable[Mathf.Min(resonanceLv, 11)];
         foreach (EnemyBase enemy in enemies)
         {

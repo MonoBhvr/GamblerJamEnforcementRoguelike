@@ -15,10 +15,13 @@ MonoBehaviour:
   itemId: 55
   itemName: Crimson Sun
   rarity: 2
+  icon: {fileID: -1644561032, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Increases <Burn> damage by 0.5% per 1%p of overheal ratio. Increases overheal ratio by 10%p and ATK by 20%p."
   tags: 0800000001000000
   effects:
   - rid: 4187415448419050018
   - rid: 4187415448419050019
+  - rid: 7600000000000090055
   references:
     version: 2
     RefIds:
@@ -30,3 +33,8 @@ MonoBehaviour:
     - rid: 4187415448419050019
       type: {class: CrimsonSunEffect, ns: , asm: Assembly-CSharp}
       data: {}
+    - rid: 7600000000000090055
+      type: {class: StatModifierEffect, ns: , asm: Assembly-CSharp}
+      data:
+        statType: 1
+        amount: 0.2

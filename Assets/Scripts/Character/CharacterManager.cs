@@ -10,6 +10,7 @@ public class CharacterManager : MonoBehaviour
     [SerializeField] private int startIndex;
 
     private int _currentIndex = -1;
+    private readonly List<DroneAttack> _drones = new List<DroneAttack>();
 
     public CharacterSO Current => _currentIndex >= 0 && _currentIndex < characters.Count ? characters[_currentIndex] : null;
     public int CurrentIndex => _currentIndex;
@@ -90,12 +91,37 @@ public class CharacterManager : MonoBehaviour
         PlayerManager player = PlayerManager.Instance;
         if (player != null)
         {
+            player.CancelManualAttack();
             player.baseAttackDamage = current.baseAttackDamage;
             player.baseAttackRange = current.baseAttackRange;
-            player.walkClip = current.walkClip;
+            if (player.animator != null)
+            {
+                player.animator.walkClip = current.walkClip;
+                player.animator.bobAmplitude = current.bobAmplitude;
+                player.animator.bobSpeed = current.bobSpeed;
+            }
         }
 
         ItemInventory.Instance?.RecalculateResonanceLevels();
+        RefreshDrones(current, player);
         OnCharacterChanged?.Invoke(current);
+    }
+
+    private void RefreshDrones(CharacterSO current, PlayerManager player)
+    {
+        for (int i = 0; i < _drones.Count; i++)
+        {
+            if (_drones[i] != null) Destroy(_drones[i].gameObject);
+        }
+        _drones.Clear();
+
+        if (player == null || current.attack == null || current.attack.dronePrefabs == null) return;
+
+        DroneAttack[] prefabs = current.attack.dronePrefabs;
+        for (int i = 0; i < prefabs.Length; i++)
+        {
+            if (prefabs[i] == null) continue;
+            _drones.Add(Instantiate(prefabs[i], player.transform.position, Quaternion.identity));
+        }
     }
 }

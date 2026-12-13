@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 63
   itemName: Glass Slippers
   rarity: 2
+  icon: {fileID: -1915585947, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Increases jump count by 1. Increases move speed and attack speed by 30%p while airborne."
   tags: 0b000000
   effects:
   - rid: 4187415448419050024

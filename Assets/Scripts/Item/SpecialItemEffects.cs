@@ -423,9 +423,9 @@ public class GoldProcessorEffect : ItemEffect
             if (amount <= 0 || BuffController.Instance == null) return;
 
             _accumulatedGold += amount;
-            while (_accumulatedGold >= 5)
+            while (_accumulatedGold >= 10)
             {
-                _accumulatedGold -= 5;
+                _accumulatedGold -= 10;
                 BuffController.Instance.AddBuff("GoldProcessor_CD", StatType.CriticalDamage, 0.02f, 20f);
                 BuffController.Instance.AddBuff("GoldProcessor_CR", StatType.CriticalRate, 0.02f, 20f);
             }
@@ -673,7 +673,7 @@ public class WildfireEffect : ItemEffect
             NatureZone zone = CombatHelper.GetContainingNatureZone(position);
             if (zone == null) return;
 
-            zone.Expand(0.5f);
+            zone.Expand(-0.2f);
             IGNITE ignite = ResonanceManager.Instance != null ? ResonanceManager.Instance.GetResonance<IGNITE>() : null;
             if (ignite == null) return;
 

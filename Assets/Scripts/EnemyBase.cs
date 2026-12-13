@@ -15,6 +15,7 @@ public class EnemyBase : MonoBehaviour
     public float hp;
     public float maxHp;
     public bool isBoss;
+    public EnemyGoldGrade goldGrade;
     public bool isDead { get; private set; }
 
     public int electricStacks;
@@ -78,7 +79,7 @@ public class EnemyBase : MonoBehaviour
     public float damageDealtMultiplier => _baseDamageDealtMultiplier - natureDamageDealtReduction;
     public bool canAttack => !isFrozen;
 
-    private void OnEnable()
+    protected virtual void OnEnable()
     {
         if (!ActiveEnemies.Contains(this)) ActiveEnemies.Add(this);
         if (maxHp <= 0f) maxHp = 1000f;
@@ -86,7 +87,7 @@ public class EnemyBase : MonoBehaviour
         isDead = false;
     }
 
-    private void OnDisable()
+    protected virtual void OnDisable()
     {
         ActiveEnemies.Remove(this);
     }
@@ -228,6 +229,7 @@ public class EnemyBase : MonoBehaviour
         isDead = true;
         hp = 0f;
         CombatEventBus.PublishEnemyKilled(this, transform.position);
+        Stat.Instance?.AddGold(GoldDrop.Roll(this));
         if (!isBoss) ResonanceManager.Instance?.GetResonance<SUBCULTURE>()?.ConsumePill(this);
         gameObject.SetActive(false);
     }

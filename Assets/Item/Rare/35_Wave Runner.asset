@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 35
   itemName: Wave Runner
   rarity: 1
+  icon: {fileID: 31936245, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Increases the attack speed gained per <OVERDOSE!!!!!> stack by 0.2%p."
   tags: 05000000
   effects:
   - rid: 4187415448419042033

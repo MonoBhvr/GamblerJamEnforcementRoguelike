@@ -40,6 +40,8 @@ internal sealed class ChunkCdtBuilder : IDisposable
     private readonly TerrainNavSource _source;
     private readonly Dictionary<EdgeKey, int2> _openEdges = new();
     private readonly List<List<Vector2>> _obstacles = new();
+    private readonly List<List<Vector2>> _layerPolygons = new();
+    private Rect[] _polygonBounds;
     private readonly List<NavSegment> _segments = new();
     private readonly List<NavSegment> _portalSegments = new();
     private readonly List<int2> _constraints = new();
@@ -191,9 +193,30 @@ internal sealed class ChunkCdtBuilder : IDisposable
             if (!include)
                 continue;
 
-            var polygon = _source.polygons[source.polyStartIndex];
-            for (int edge = 0; edge < polygon.Count; edge++)
-                _portalSegments.Add(ToSegment(polygon[edge], polygon[(edge + 1) % polygon.Count]));
+            for (int n = 0; n < source.polyCount; n++)
+            {
+                var polygon = _source.polygons[source.polyStartIndex + n];
+                for (int edge = 0; edge < polygon.Count; edge++)
+                    _portalSegments.Add(ToSegment(polygon[edge], polygon[(edge + 1) % polygon.Count]));
+            }
+        }
+    }
+
+    private void CollectChunkPolygons(TerrainLayerData layer, float2 min, List<List<Vector2>> output)
+    {
+        if (_polygonBounds == null)
+        {
+            _polygonBounds = new Rect[_source.polygons.Count];
+            for (int i = 0; i < _polygonBounds.Length; i++)
+                _polygonBounds[i] = PolygonUtility.Bounds(_source.polygons[i]);
+        }
+
+        var chunk = new Rect(min.x - 0.01f, min.y - 0.01f, _size + 0.02f, _size + 0.02f);
+        for (int n = 0; n < layer.polyCount; n++)
+        {
+            int index = layer.polyStartIndex + n;
+            if (_polygonBounds[index].Overlaps(chunk))
+                output.Add(_source.polygons[index]);
         }
     }
 
@@ -206,13 +229,16 @@ internal sealed class ChunkCdtBuilder : IDisposable
         _built.Clear();
         if (sourceLayer.polyCount > 0)
         {
-            var polygon = _source.polygons[sourceLayer.polyStartIndex];
+            var polygon = _layerPolygons;
+            _layerPolygons.Clear();
+            CollectChunkPolygons(sourceLayer, min, _layerPolygons);
             _obstacles.Clear();
             for (int i = 0; i < _source.layers.Count; i++)
                 if (_source.BlocksLayer(i, layer))
-                    _obstacles.Add(_source.polygons[_source.layers[i].polyStartIndex]);
+                    CollectChunkPolygons(_source.layers[i], min, _obstacles);
             _segments.Clear();
-            AddPolygon(polygon, min);
+            foreach (var layerPolygon in _layerPolygons)
+                AddPolygon(layerPolygon, min);
             foreach (var obstacle in _obstacles)
                 AddPolygon(obstacle, min);
 
@@ -312,7 +338,7 @@ internal sealed class ChunkCdtBuilder : IDisposable
         _constraints.AddRange(_splitConstraints);
     }
 
-    private void SeedInterior(float2 min, List<Vector2> polygon)
+    private void SeedInterior(float2 min, List<List<Vector2>> polygon)
     {
         float step = _edgeSpacing * 0.92f;
         float rowStep = step * 0.8660254f;
@@ -327,7 +353,7 @@ internal sealed class ChunkCdtBuilder : IDisposable
         }
     }
 
-    private void Refine(float2 min, List<Vector2> polygon, NativeArray<int2> constraints,
+    private void Refine(float2 min, List<List<Vector2>> polygon, NativeArray<int2> constraints,
         NativeReference<int> failed)
     {
         for (int pass = 0; pass < RefinementPasses; pass++)
@@ -375,7 +401,7 @@ internal sealed class ChunkCdtBuilder : IDisposable
         }
     }
 
-    private bool TryAddInterior(float2 point, float2 min, List<Vector2> polygon, float clearance)
+    private bool TryAddInterior(float2 point, float2 min, List<List<Vector2>> polygon, float clearance)
     {
         point = NavGeometry.Snap(point);
         if (!math.all(math.isfinite(point)) || math.any(point <= min + PointTolerance) ||
@@ -394,10 +420,17 @@ internal sealed class ChunkCdtBuilder : IDisposable
         return true;
     }
 
-    private bool IsWalkable(float2 point, List<Vector2> polygon)
+    private bool IsWalkable(float2 point, List<List<Vector2>> polygons)
     {
         var sample = new Vector2(point.x, point.y);
-        if (!PolygonUtility.Contains(polygon, sample))
+        bool inside = false;
+        foreach (var polygon in polygons)
+            if (PolygonUtility.Contains(polygon, sample))
+            {
+                inside = true;
+                break;
+            }
+        if (!inside)
             return false;
         foreach (var obstacle in _obstacles)
             if (PolygonUtility.Contains(obstacle, sample))
@@ -515,6 +548,10 @@ internal sealed class ChunkCdtBuilder : IDisposable
         double2 delta = (double2)b.a - a.a;
         double divisor = Cross(r, s);
         if (math.abs(divisor) < 1e-9)
+            return;
+        double length = math.length(r);
+        if (length > 0d && math.abs(Cross(r, delta)) / length <= NavGeometry.Epsilon &&
+            math.abs(Cross(r, delta + s)) / length <= NavGeometry.Epsilon)
             return;
         double t = Cross(delta, s) / divisor;
         double u = Cross(delta, r) / divisor;

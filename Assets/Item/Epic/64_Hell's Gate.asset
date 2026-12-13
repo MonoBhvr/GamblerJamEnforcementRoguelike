@@ -15,12 +15,20 @@ MonoBehaviour:
   itemId: 64
   itemName: "Hell's Gate"
   rarity: 2
+  icon: {fileID: -462229085, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "When a small Void explodes, enemies in range take additional damage equal to 150% of their remaining <Burn> damage, and <Burn> is applied again. Increases ATK by 10%p."
   tags: 0400000001000000
   effects:
   - rid: 4187415448419050027
+  - rid: 7600000000000090064
   references:
     version: 2
     RefIds:
     - rid: 4187415448419050027
       type: {class: HellsGateEffect, ns: , asm: Assembly-CSharp}
       data: {}
+    - rid: 7600000000000090064
+      type: {class: StatModifierEffect, ns: , asm: Assembly-CSharp}
+      data:
+        statType: 1
+        amount: 0.1

@@ -1,4 +1,5 @@
 using UnityEngine;
+using TMPro;
 using UnityEngine.UI;
 
 public class ShopUI : MonoBehaviour
@@ -10,16 +11,16 @@ public class ShopUI : MonoBehaviour
         public Image background;
         public Image icon;
         public Image rarityBar;
-        public Text label;
+        public TMP_Text label;
     }
 
     public Canvas canvas;
-    public Text goldText;
-    public Text infoText;
+    public TMP_Text goldText;
+    public TMP_Text infoText;
     public Button buyButton;
-    public Text buyLabel;
+    public TMP_Text buyLabel;
     public Button rerollButton;
-    public Text rerollLabel;
+    public TMP_Text rerollLabel;
     public Button exitButton;
     public SlotView[] slots;
 }

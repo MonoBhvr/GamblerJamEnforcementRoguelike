@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 56
   itemName: "DINNER!"
   rarity: 2
+  icon: {fileID: -1083986045, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Entering <OVERDOSE!!!!!> and <HARDCORE!!> at the same time increases ATK by 20%p and attack speed by 20%p. When Pill Consumption triggers, deals additional damage to bosses (500 x ATK coefficient)."
   tags: 0700000005000000
   effects:
   - rid: 4187415448419050020

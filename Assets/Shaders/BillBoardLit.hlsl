@@ -3,9 +3,11 @@
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "Assets/ExAsset/HybridLighting/Shaders/HybridVisibility.hlsl"
+#include "Assets/Shaders/OcclusionHole.hlsl"
 
 half4 BillboardLitFragment(BillboardVaryings input, out float depth : SV_Depth) : SV_Target
 {
+    OcclusionHoleClip(input.positionWS, input.positionCS.xy);
     depth = GetBillboardDepth(input.depthClip);
     half4 albedo = SampleBillboard(input.uv);
 

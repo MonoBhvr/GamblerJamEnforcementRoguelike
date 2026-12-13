@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 73
   itemName: "Nothing's gonna let you down"
   rarity: 3
+  icon: {fileID: 120729125, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Increases critical damage, ATK, and DEF by 30%p each, dodge chance by 10%p, and attack speed by 30%p."
   tags: 0b00000006000000
   replacementOnly: 1
   effects:

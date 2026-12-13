@@ -15,6 +15,8 @@ MonoBehaviour:
   itemId: 44
   itemName: Red Hot
   rarity: 1
+  icon: {fileID: -859994195, guid: 08653078b4beec941a2d3d76f7a1c47e, type: 3}
+  description: "Increases the lifesteal of damage dealt to <Burn>ing enemies by 10%p."
   tags: 0800000001000000
   effects:
   - rid: 4187415448419042040
