@@ -38,6 +38,7 @@ public class GameManager : MonoBehaviour
     public uint spawnSeed;
     public Chest[] chestPrefabs;
     public int chestCount = 20;
+    [Range(0f, 1f)] public float paidChestRatio = 0.3f;
     public Shop shopPrefab;
     public ShopUI shopUI;
     public int shopCount = 3;
@@ -56,6 +57,9 @@ public class GameManager : MonoBehaviour
     private float _stageStartTime;
     private int _legacyTotal;
     private bool _cleared;
+    private bool _bossPending;
+    private bool _wasShop;
+    public float bossMinPlayerDistance = 20f;
 
     public GameState State => _state;
     public bool IsStageCleared => _cleared;
@@ -128,7 +132,11 @@ public class GameManager : MonoBehaviour
         var placed = new List<Vector3>();
         if (chestPrefabs != null && chestPrefabs.Length > 0)
             for (int i = 0; i < chestCount; i++)
-                PlaceRandom(chestPrefabs[random.NextInt(chestPrefabs.Length)], ref random, placed);
+            {
+                Chest chest = PlaceRandom(chestPrefabs[random.NextInt(chestPrefabs.Length)], ref random, placed);
+                if (chest)
+                    chest.needMoney = random.NextFloat() < paidChestRatio;
+            }
         if (shopPrefab)
             for (int i = 0; i < shopCount; i++)
             {
@@ -138,8 +146,40 @@ public class GameManager : MonoBehaviour
             }
 
         if (enemySimulation)
-            enemySimulation.StartInitialSpawn(startEnemyCount >= 0 ? startEnemyCount : enemySimulation.initialEnemyCount,
-                FindObjectsByType<EnemySpawnZone>(FindObjectsSortMode.InstanceID));
+        {
+            float multiplier = GameFlow.EnemyMultiplier(SceneManager.GetActiveScene().name);
+            EnemySpawnZone[] zones = FindObjectsByType<EnemySpawnZone>(FindObjectsSortMode.InstanceID);
+            foreach (EnemySpawnZone zone in zones)
+                zone.count = Mathf.RoundToInt(zone.count * multiplier);
+            int baseCount = startEnemyCount >= 0 ? startEnemyCount : enemySimulation.initialEnemyCount;
+            enemySimulation.StartInitialSpawn(Mathf.RoundToInt(baseCount * multiplier), zones);
+        }
+
+        SpriteBoss bossPrefab = GameFlow.BossFor(SceneManager.GetActiveScene().name);
+        if (bossPrefab && enemySimulation)
+        {
+            _bossPending = true;
+            StartCoroutine(SpawnBossRoutine(bossPrefab));
+        }
+    }
+
+    IEnumerator SpawnBossRoutine(SpriteBoss prefab)
+    {
+        while (!enemySimulation.initialPlacementDone)
+            yield return null;
+
+        var random = new Unity.Mathematics.Random((uint)Environment.TickCount | 1u);
+        for (int attempt = 0; attempt < 240; attempt++)
+        {
+            if (enemySimulation.TryGetRandomPoint(ref random, out Vector3 point, bossMinPlayerDistance))
+            {
+                Instantiate(prefab, point, Quaternion.identity);
+                _legacyTotal++;
+                break;
+            }
+            yield return null;
+        }
+        _bossPending = false;
     }
 
     void BakeTerrainOcclusion()
@@ -208,7 +248,6 @@ public class GameManager : MonoBehaviour
                 UpdateActiveState();
                 break;
             case GameState.GameOver:
-                if (Input.GetKeyDown(KeyCode.R)) Restart();
                 break;
         }
 
@@ -224,12 +263,16 @@ public class GameManager : MonoBehaviour
             return;
         }
 
+        if (!onShop && !_wasShop && Input.GetKeyDown(KeyCode.Escape) && !SceneTransition.Busy && !holdTime)
+            onESC = !onESC;
+        _wasShop = onShop;
+
         if (!_cleared && CheckStageCleared())
         {
             _cleared = true;
         }
 
-        if (_cleared && Input.GetKeyDown(KeyCode.R))
+        if (_cleared && !onESC && Input.GetKeyDown(KeyCode.R))
         {
             Restart();
             return;
@@ -240,6 +283,7 @@ public class GameManager : MonoBehaviour
 
     bool CheckStageCleared()
     {
+        if (_bossPending) return false;
         if (EnemiesTotal <= 0) return false;
         if (enemySimulation && !enemySimulation.initialPlacementDone) return false;
         return EnemiesAlive == 0;
@@ -249,6 +293,10 @@ public class GameManager : MonoBehaviour
     {
         if (!string.IsNullOrEmpty(nextStageScene))
             return nextStageScene;
+
+        string flowNext = GameFlow.NextStage(SceneManager.GetActiveScene().name);
+        if (!string.IsNullOrEmpty(flowNext))
+            return flowNext;
 
         int next = SceneManager.GetActiveScene().buildIndex + 1;
         if (next < SceneManager.sceneCountInBuildSettings)
@@ -268,7 +316,26 @@ public class GameManager : MonoBehaviour
         GameState previous = _state;
         _state = next;
         _stateEnterTime = Time.unscaledTime;
+        if (next == GameState.Paused)
+            FlowScreen.Show(FlowScreen.Kind.Pause);
+        else if (previous == GameState.Paused)
+            FlowScreen.Hide();
+        if (next == GameState.GameOver)
+            SceneTransition.CoverThen(() => FlowScreen.Show(FlowScreen.Kind.GameOver), 0.9f);
         StateChanged?.Invoke(previous, next);
+    }
+
+    public void AdvanceStage(string overrideScene)
+    {
+        string current = SceneManager.GetActiveScene().name;
+        if (string.IsNullOrEmpty(overrideScene) && string.IsNullOrEmpty(nextStageScene) && GameFlow.IsFinalStage(current))
+        {
+            holdTime = true;
+            FlowScreen.Show(FlowScreen.Kind.Victory);
+            return;
+        }
+
+        LoadStage(string.IsNullOrEmpty(overrideScene) ? ResolveNextStage() : overrideScene);
     }
 
     public void Restart()
@@ -285,6 +352,8 @@ public class GameManager : MonoBehaviour
     {
         if (Instance == this)
         {
+            if (_state == GameState.Paused || _state == GameState.GameOver)
+                FlowScreen.Hide();
             Instance = null;
             Time.timeScale = 1f;
         }

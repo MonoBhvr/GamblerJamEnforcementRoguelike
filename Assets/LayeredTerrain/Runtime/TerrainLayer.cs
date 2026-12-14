@@ -28,6 +28,8 @@ namespace Enforcement.LayeredTerrain
         public Vector2 offset = Vector2.zero;
         [Min(0)] public int seed;
         public bool flipVariation = true;
+        public bool fitSidePanels;
+        public bool usePanelTopColor;
         public bool smooth;
         [Range(0f, 1f)] public float alphaCutoff = 0.5f;
 
@@ -58,6 +60,8 @@ namespace Enforcement.LayeredTerrain
                 offset = offset,
                 seed = seed,
                 flipVariation = flipVariation,
+                fitSidePanels = fitSidePanels,
+                usePanelTopColor = usePanelTopColor,
                 smooth = smooth,
                 alphaCutoff = alphaCutoff
             };
@@ -86,6 +90,8 @@ namespace Enforcement.LayeredTerrain
                 hash = hash * 31 + offset.GetHashCode();
                 hash = hash * 31 + seed;
                 hash = hash * 31 + (flipVariation ? 1 : 0);
+                hash = hash * 31 + (fitSidePanels ? 1 : 0);
+                hash = hash * 31 + (usePanelTopColor ? 1 : 0);
                 hash = hash * 31 + (smooth ? 1 : 0);
                 hash = hash * 31 + alphaCutoff.GetHashCode();
                 return hash;

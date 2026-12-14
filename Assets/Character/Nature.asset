@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharacterSO
   characterName: Nature
   portrait: {fileID: 0}
-  walkClip: 0
+  walkClip: 6
   bobAmplitude: 0
   bobSpeed: 3
   baseResonance: 6
@@ -22,3 +22,8 @@ MonoBehaviour:
   baseAttackDamage: 100
   baseAttackRange: 5
   attack: {fileID: 0}
+  useManualMeleeAttack: 1
+  manualAttackClip: 7
+  manualSecondAttackClip: 8
+  manualThirdAttackClip: 9
+  manualAttackSpriteScale: 2

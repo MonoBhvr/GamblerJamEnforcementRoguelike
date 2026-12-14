@@ -178,7 +178,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FixedResolutionViewport
   referenceWidth: 640
   referenceHeight: 360
-  blockSize: 4
+  blockSize: 3
   webGLBlockSize: 2
   maxLetterboxWaste: 0.2
   letterboxColor: {r: 0, g: 0, b: 0, a: 1}

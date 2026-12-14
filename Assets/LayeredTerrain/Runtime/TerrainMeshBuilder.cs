@@ -66,7 +66,10 @@ namespace Enforcement.LayeredTerrain
             {
                 vertices.Add(new Vector3(polygon[i].x, top, polygon[i].y));
                 normals.Add(Vector3.up);
-                uvs.Add(new Vector2(polygon[i].x / tile.x + offset.x, polygon[i].y / tile.y + offset.y));
+                // A wall cap can sample the top-center texel instead of repeating the facade.
+                uvs.Add(layer.textures?.usePanelTopColor == true
+                    ? new Vector2(0.5f, 0.9999f)
+                    : new Vector2(polygon[i].x / tile.x + offset.x, polygon[i].y / tile.y + offset.y));
             }
             for (int i = 0; i < indices.Count; i += 3)
             {
@@ -98,6 +101,10 @@ namespace Enforcement.LayeredTerrain
                 if (length < 1e-4f)
                     continue;
                 var outward = new Vector3(-edge.y, 0f, edge.x) / length;
+                // Fit whole panels to an edge before subdivision, so support cuts share the same UVs.
+                bool fit = layer.textures != null && layer.textures.fitSidePanels;
+                float startU = fit ? 0f : cumulative[i] / tile.x + offset.x;
+                float repeats = fit ? Mathf.Max(1, Mathf.RoundToInt(length / tile.x)) : length / tile.x;
                 cuts.Clear();
                 cuts.Add(0f);
                 cuts.Add(1f);
@@ -116,10 +123,10 @@ namespace Enforcement.LayeredTerrain
                     float bottom = layer.SlabBottom(support, baseElevation);
                     if (top - bottom < 1e-4f)
                         continue;
-                    float u0 = (cumulative[i] + length * t0) / tile.x + offset.x;
-                    float u1 = (cumulative[i] + length * t1) / tile.x + offset.x;
-                    float v0 = bottom / tile.y + offset.y;
-                    float v1 = top / tile.y + offset.y;
+                    float u0 = startU + repeats * t0;
+                    float u1 = startU + repeats * t1;
+                    float v1 = fit ? 1f : top / tile.y + offset.y;
+                    float v0 = fit ? v1 - (top - bottom) / tile.y : bottom / tile.y + offset.y;
                     int vertex = vertices.Count;
                     vertices.Add(new Vector3(start.x, bottom, start.y));
                     vertices.Add(new Vector3(start.x, top, start.y));

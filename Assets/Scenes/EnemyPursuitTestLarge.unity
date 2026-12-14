@@ -1579,6 +1579,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Chest
   interactRadius: 2
   promptOffset: {x: 0, y: 1.5, z: 0}
+  promptPrefab: {fileID: 0}
   itemChances: 64000000200000002000000003000000
   goldMin: 21
   goldMax: 214
@@ -3167,6 +3168,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Chest
   interactRadius: 2
   promptOffset: {x: 0, y: 1.5, z: 0}
+  promptPrefab: {fileID: 0}
   itemChances: 64000000200000002000000003000000
   goldMin: 21
   goldMax: 214
@@ -8396,6 +8398,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Chest
   interactRadius: 2
   promptOffset: {x: 0, y: 1.5, z: 0}
+  promptPrefab: {fileID: 0}
   itemChances: 64000000200000002000000003000000
   goldMin: 21
   goldMax: 214
@@ -9937,6 +9940,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Chest
   interactRadius: 2
   promptOffset: {x: 0, y: 1.5, z: 0}
+  promptPrefab: {fileID: 0}
   itemChances: 64000000200000002000000003000000
   goldMin: 21
   goldMax: 214
@@ -15206,6 +15210,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Chest
   interactRadius: 2
   promptOffset: {x: 0, y: 1.5, z: 0}
+  promptPrefab: {fileID: 0}
   itemChances: 64000000200000002000000003000000
   goldMin: 21
   goldMax: 214
@@ -16794,6 +16799,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Chest
   interactRadius: 2
   promptOffset: {x: 0, y: 1.5, z: 0}
+  promptPrefab: {fileID: 0}
   itemChances: 64000000200000002000000003000000
   goldMin: 21
   goldMax: 214
@@ -21939,6 +21945,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Chest
   interactRadius: 2
   promptOffset: {x: 0, y: 1.5, z: 0}
+  promptPrefab: {fileID: 0}
   itemChances: 64000000200000002000000003000000
   goldMin: 21
   goldMax: 214
@@ -30688,6 +30695,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Chest
   interactRadius: 2
   promptOffset: {x: 0, y: 1.5, z: 0}
+  promptPrefab: {fileID: 0}
   itemChances: 64000000200000002000000003000000
   goldMin: 21
   goldMax: 214
@@ -41793,7 +41801,27 @@ PrefabInstance:
   m_Modification:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
-    m_Modifications: []
+    m_Modifications:
+    - target: {fileID: 7100000103, guid: d35632a1abce43fc839c48de0b40c563, type: 3}
+      propertyPath: target
+      value: 
+      objectReference: {fileID: 7100000031}
+    - target: {fileID: 7100000103, guid: d35632a1abce43fc839c48de0b40c563, type: 3}
+      propertyPath: terrain
+      value: 
+      objectReference: {fileID: 515115713}
+    - target: {fileID: 7100000103, guid: d35632a1abce43fc839c48de0b40c563, type: 3}
+      propertyPath: mainCamera
+      value: 
+      objectReference: {fileID: 7100000032}
+    - target: {fileID: 7100000103, guid: d35632a1abce43fc839c48de0b40c563, type: 3}
+      propertyPath: spriteActors.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7100000103, guid: d35632a1abce43fc839c48de0b40c563, type: 3}
+      propertyPath: 'spriteActors.Array.data[0]'
+      value: 
+      objectReference: {fileID: 7100000033}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

@@ -16,6 +16,7 @@ Shader "Enforcement/Layered Terrain"
         _TerrainAtlasCount("Terrain Atlas Count", Float) = 0
         _TerrainAtlasCells("Terrain Atlas Cells", Vector) = (1, 1, 0, 0)
         _TerrainSeed("Terrain Seed", Float) = 0
+        [ToggleUI] _TerrainFlipVariation("Flip Tiles", Float) = 1
         _TerrainCutoff("Terrain Alpha Cutoff", Range(0, 1)) = 0.5
         [HideInInspector] _Surface("__surface", Float) = 0
         [HideInInspector] _Cull("__cull", Float) = 2
@@ -41,9 +42,9 @@ Shader "Enforcement/Layered Terrain"
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
-            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
-            #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
-            #pragma multi_compile_fragment _ _REFLECTION_PROBE_ATLAS
+            #pragma multi_compile _ _REFLECTION_PROBE_BLENDING
+            #pragma multi_compile _ _REFLECTION_PROBE_BOX_PROJECTION
+            #pragma multi_compile _ _REFLECTION_PROBE_ATLAS
             #pragma multi_compile _ LIGHTMAP_ON
             #pragma multi_compile _ DYNAMICLIGHTMAP_ON
             #pragma multi_compile _ LIGHTMAP_SHADOW_MIXING
@@ -71,6 +72,7 @@ Shader "Enforcement/Layered Terrain"
             float4 _TerrainAtlasCells;
             float4 _TerrainAtlas_TexelSize;
             float _TerrainSeed;
+            float _TerrainFlipVariation;
             float _TerrainCutoff;
 
             uint TerrainHash(int2 cell, uint seed)
@@ -88,11 +90,13 @@ Shader "Enforcement/Layered Terrain"
             {
                 int2 cell = (int2)floor(uv);
                 float2 fraction = frac(uv);
-                uint h = TerrainHash(cell, seed);
+                uint h = 0u;
+                if (count > 1u || _TerrainFlipVariation > 0.5)
+                    h = TerrainHash(cell, seed);
                 uint index = h % count;
-                if ((h & 1u) != 0u)
+                if (_TerrainFlipVariation > 0.5 && (h & 1u) != 0u)
                     fraction.x = 1.0 - fraction.x;
-                if ((h & 2u) != 0u)
+                if (_TerrainFlipVariation > 0.5 && (h & 2u) != 0u)
                     fraction.y = 1.0 - fraction.y;
                 float2 size = 1.0 / cells;
                 float2 origin = float2((float)(index % (uint)cells.x), (float)(index / (uint)cells.x)) * size;

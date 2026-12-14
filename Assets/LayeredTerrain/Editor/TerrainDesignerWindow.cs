@@ -521,6 +521,8 @@ namespace Enforcement.LayeredTerrain.EditorTools
             var offset = EditorGUILayout.Vector2Field("오프셋", textures.offset);
             var seed = EditorGUILayout.IntField("랜덤 시드", Mathf.Max(0, textures.seed));
             var flipVariation = EditorGUILayout.Toggle("타일 뒤집기", textures.flipVariation);
+            var fitSidePanels = EditorGUILayout.Toggle("벽면 무늬 맞춤", textures.fitSidePanels);
+            var usePanelTopColor = EditorGUILayout.Toggle("윗면에 상단 테두리 색 사용", textures.usePanelTopColor);
             var smooth = EditorGUILayout.Toggle("부드러운 샘플", textures.smooth);
             var alphaCutoff = EditorGUILayout.Slider("알파 컷", textures.alphaCutoff, 0f, 1f);
             if (EditorGUI.EndChangeCheck())
@@ -530,6 +532,8 @@ namespace Enforcement.LayeredTerrain.EditorTools
                 textures.offset = offset;
                 textures.seed = Mathf.Max(0, seed);
                 textures.flipVariation = flipVariation;
+                textures.fitSidePanels = fitSidePanels;
+                textures.usePanelTopColor = usePanelTopColor;
                 textures.smooth = smooth;
                 textures.alphaCutoff = alphaCutoff;
                 EditorUtility.SetDirty(definition);

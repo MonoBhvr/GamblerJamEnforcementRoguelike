@@ -128,6 +128,9 @@ Shader "Enforcement/Indirect Billboard Sprite"
                 }
             }
 
+            if ((meta.flags & 8u) != 0u)
+                flipX = dot(sprite.facingDir, _MainCamRightXZ) < 0.0;
+
             float rawFrame = floor(elapsed * meta.fps);
             uint frame = (meta.flags & 1u) != 0u
                 ? (uint)fmod(rawFrame, float(meta.frameCount))

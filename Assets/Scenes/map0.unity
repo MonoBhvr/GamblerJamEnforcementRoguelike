@@ -295,9 +295,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ec854f92fc8c7b4c8fb9d510fe08ee6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FixedResolutionViewport
-  referenceWidth: 1280
-  referenceHeight: 720
-  blockSize: 4
+  referenceWidth: 640
+  referenceHeight: 360
+  blockSize: 3
   webGLBlockSize: 2
   maxLetterboxWaste: 0.2
   letterboxColor: {r: 0, g: 0, b: 0, a: 1}
@@ -4189,6 +4189,8 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 97856caa26bc7bc4eacb481632ac0b3d, type: 3}
   - {fileID: 2800000, guid: bae84c14b6e445388985e8c776aba1da, type: 3}
   - {fileID: 2800000, guid: 7dd18ea487e548889cf29f4c1f17f0cb, type: 3}
+  - {fileID: 2800000, guid: 213573a11e0d4bf7ab5ba30d2ffb2718, type: 3}
+  - {fileID: 2800000, guid: dd23bbd02d1f4e32870c0af0507169ae, type: 3}
   spriteClips:
   - textureSlice: 0
     frameCount: 6
@@ -4231,6 +4233,38 @@ MonoBehaviour:
     colsPerRow: 16
     dirRowStride: 0
   - textureSlice: 3
+    frameCount: 4
+    fps: 12.5
+    flags: 2
+    cellUVSize: {x: 0.0625, y: 0.33333334}
+    baseUVOffset: {x: 0, y: 0.66666667}
+    colsPerRow: 16
+    dirRowStride: 0
+  - textureSlice: 4
+    frameCount: 6
+    fps: 10
+    flags: 3
+    cellUVSize: {x: 0.041666668, y: 1}
+    baseUVOffset: {x: 0, y: 0}
+    colsPerRow: 24
+    dirRowStride: 0
+  - textureSlice: 5
+    frameCount: 4
+    fps: 12.5
+    flags: 2
+    cellUVSize: {x: 0.0625, y: 0.33333334}
+    baseUVOffset: {x: 0, y: 0}
+    colsPerRow: 16
+    dirRowStride: 0
+  - textureSlice: 5
+    frameCount: 4
+    fps: 12.5
+    flags: 2
+    cellUVSize: {x: 0.0625, y: 0.33333334}
+    baseUVOffset: {x: 0, y: 0.33333334}
+    colsPerRow: 16
+    dirRowStride: 0
+  - textureSlice: 5
     frameCount: 4
     fps: 12.5
     flags: 2

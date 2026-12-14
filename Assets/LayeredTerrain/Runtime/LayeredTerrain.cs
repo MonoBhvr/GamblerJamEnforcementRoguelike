@@ -15,6 +15,7 @@ namespace Enforcement.LayeredTerrain
         private static readonly int TerrainAtlasId = Shader.PropertyToID("_TerrainAtlas");
         private static readonly int TerrainCountId = Shader.PropertyToID("_TerrainAtlasCount");
         private static readonly int TerrainCellsId = Shader.PropertyToID("_TerrainAtlasCells");
+        private static readonly int TerrainFlipId = Shader.PropertyToID("_TerrainFlipVariation");
         private static readonly int TerrainSeedId = Shader.PropertyToID("_TerrainSeed");
         private static readonly int TerrainCutoffId = Shader.PropertyToID("_TerrainCutoff");
 
@@ -129,6 +130,7 @@ namespace Enforcement.LayeredTerrain
                     material.SetFloat(TerrainCountId, atlas.count);
                     material.SetVector(TerrainCellsId, new Vector4(atlas.columns, atlas.rows, 0f, 0f));
                     material.SetFloat(TerrainSeedId, atlas.seed);
+                    material.SetFloat(TerrainFlipId, atlas.flipVariation ? 1f : 0f);
                     material.SetFloat(TerrainCutoffId, atlas.alphaCutoff);
                     material.SetColor(BaseColorId, layer.color);
                     generatedMaterials.Add(material);

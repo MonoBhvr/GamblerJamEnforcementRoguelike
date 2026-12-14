@@ -22,6 +22,8 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
     public Texture2D[] spriteSheets;
     public SpriteClip[] spriteClips;
     public IndirectSpriteActor[] spriteActors;
+    public EnemyArchetypeData[] enemyArchetypes;
+    public GameObject enemyProjectilePrefab;
     [Min(0)] public int spareEnemyCapacity = 64;
     [Min(1)] public int actorCapacity = 32;
     [Min(1f)] public float chunkSize = 16f;
@@ -145,6 +147,7 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
                 math.max(0.5f, maxNavTriangleArea), targetNavTriangleAngle);
             _nav.Build();
             _world = new EnemyWorld(capacity);
+            _enemyAttackSystem = new EnemyAttackSystem(capacity, enemyArchetypes != null ? enemyArchetypes.Length : 0);
             _commands = new CommandBuffers();
             _grid = new SpatialGridData(source.min, source.max, cellSize, capacity);
             if (minimumEnemySpacing > 0f)
@@ -740,6 +743,8 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
             _gridHandles[i] = _world.GetHandle(i);
 
         ApplyAttacks();
+        if (target)
+            _enemyAttackSystem?.Tick(_world, enemyArchetypes, enemyProjectilePrefab, time, point);
         ApplyCommands(time);
         if (render && _renderer != null)
             _renderer.Render(_world, _actors, time, deltaTime);
@@ -1154,19 +1159,71 @@ public sealed class GameSimulationController : MonoBehaviour, HybridWorld.ICaste
         }
     }
 
-    private const float InitialEnemyRadius = 0.14f;
+    private const float InitialEnemyRadius = 0.45f;
 
-    private EnemySpawn CreateInitialEnemy(float3 position, ushort layer) => new()
+    private int _enemyCursor;
+    private EnemyAttackSystem _enemyAttackSystem;
+
+    private int NextArchetypeId()
     {
-        position = position,
-        layerId = layer,
-        scale = initialEnemyScale,
-        radius = InitialEnemyRadius,
-        animSpeed = 1f,
-        moveSpeed = 1.25f,
-        hp = 10f,
-        flags = EnemyFlags.Visible
-    };
+        if (enemyArchetypes == null || enemyArchetypes.Length == 0)
+            return -1;
+        return _enemyCursor++ / 6 % enemyArchetypes.Length;
+    }
+
+    private EnemySpawn CreateInitialEnemy(float3 position, ushort layer)
+    {
+        int id = NextArchetypeId();
+        if (id < 0)
+            return new EnemySpawn
+            {
+                position = position,
+                layerId = layer,
+                scale = initialEnemyScale,
+                radius = InitialEnemyRadius,
+                animSpeed = 1f,
+                moveSpeed = 1.25f,
+                hp = 10f,
+                flags = EnemyFlags.Visible
+            };
+        return CreateArchetypeSpawn(id, position, layer);
+    }
+
+    private EnemySpawn CreateArchetypeSpawn(int id, float3 position, ushort layer)
+    {
+        var data = enemyArchetypes[id];
+        ushort clip = _renderer == null || data.clipIndex < _renderer.clipCount ? data.clipIndex : (ushort)0;
+        return new EnemySpawn
+        {
+            position = position,
+            layerId = layer,
+            archetypeId = (ushort)id,
+            clipIndex = clip,
+            scale = data.scale,
+            radius = data.radius,
+            animSpeed = 1f,
+            moveSpeed = data.moveSpeed,
+            hp = data.hp,
+            flags = EnemyFlags.Visible
+        };
+    }
+
+    public bool QueueArchetypeSpawn(int archetypeId, Vector3 position, int request = 0)
+    {
+        if (_nav == null || enemyArchetypes == null || (uint)archetypeId >= (uint)enemyArchetypes.Length)
+            return false;
+        ushort layer = 0;
+        float best = float.MaxValue;
+        for (int i = 0; i < _nav.heights.Length; i++)
+        {
+            float delta = math.abs(_nav.heights[i] - position.y);
+            if (delta >= best)
+                continue;
+            best = delta;
+            layer = (ushort)i;
+        }
+        return QueueSpawn(CreateArchetypeSpawn(archetypeId, position, layer), request);
+    }
 
     private int FindTargetTriangle(Vector3 point, NavGridLookup lookup,
         NativeArray<NavTriangle> triangles, NativeArray<float2> vertices)

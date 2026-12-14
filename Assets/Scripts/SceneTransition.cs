@@ -63,7 +63,7 @@ public class SceneTransition : MonoBehaviour
     private float _selectedAt;
     private float _cardsStart;
 
-    public static void Begin(string sceneName, ItemList pool)
+    public static void Begin(string sceneName, ItemList pool, System.Action onCovered = null)
     {
         if (Busy || string.IsNullOrEmpty(sceneName))
             return;
@@ -71,7 +71,36 @@ public class SceneTransition : MonoBehaviour
         GameObject go = new GameObject("SceneTransition");
         DontDestroyOnLoad(go);
         _instance = go.AddComponent<SceneTransition>();
-        _instance.StartCoroutine(_instance.Run(sceneName, pool));
+        _instance.StartCoroutine(_instance.Run(sceneName, pool, onCovered));
+    }
+
+    public static void CoverThen(System.Action onCovered, float delay = 0f)
+    {
+        if (Busy)
+            return;
+
+        GameObject go = new GameObject("SceneTransition");
+        DontDestroyOnLoad(go);
+        _instance = go.AddComponent<SceneTransition>();
+        _instance.StartCoroutine(_instance.RunCover(onCovered, delay));
+    }
+
+    private IEnumerator RunCover(System.Action onCovered, float delay)
+    {
+        BuildCanvas();
+        _title.text = string.Empty;
+        _status.text = string.Empty;
+        _content.alpha = 0f;
+
+        for (float t = 0f; t < delay; t += Time.unscaledDeltaTime)
+            yield return null;
+
+        yield return AnimateStrips(true);
+        _backdrop.enabled = true;
+        onCovered?.Invoke();
+        yield return null;
+        yield return null;
+        Destroy(gameObject);
     }
 
     private void OnDestroy()
@@ -80,7 +109,7 @@ public class SceneTransition : MonoBehaviour
             _instance = null;
     }
 
-    private IEnumerator Run(string sceneName, ItemList pool)
+    private IEnumerator Run(string sceneName, ItemList pool, System.Action onCovered)
     {
         BuildCanvas();
 
@@ -96,6 +125,7 @@ public class SceneTransition : MonoBehaviour
         _backdrop.enabled = true;
         for (int i = 0; i < _strips.Count; i++)
             _strips[i].gameObject.SetActive(false);
+        onCovered?.Invoke();
 
         List<ItemSO> snapshot = null;
         if (pick && ItemInventory.Instance != null)

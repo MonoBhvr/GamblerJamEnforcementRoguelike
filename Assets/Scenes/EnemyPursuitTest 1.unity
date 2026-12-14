@@ -295,9 +295,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ec854f92fc8c7b4c8fb9d510fe08ee6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FixedResolutionViewport
-  referenceWidth: 1280
-  referenceHeight: 720
-  blockSize: 4
+  referenceWidth: 640
+  referenceHeight: 360
+  blockSize: 3
   webGLBlockSize: 2
   maxLetterboxWaste: 0.2
   letterboxColor: {r: 0, g: 0, b: 0, a: 1}

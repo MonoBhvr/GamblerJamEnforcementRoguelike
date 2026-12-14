@@ -8,6 +8,7 @@ public class StageDoor : Interaction
     private const string KnobPrefix = "Knob";
 
     [SerializeField] private GameObject modelPrefab;
+    [SerializeField] private Transform placedModel;
     [SerializeField] private string nextScene;
     [SerializeField] private float lockedMessageDuration = 2f;
 
@@ -20,11 +21,15 @@ public class StageDoor : Interaction
     private float _openAngle = 100f;
     private float _frontDistance = 1.6f;
     private bool _used;
+    private bool _risen;
+    private bool _rising;
+    private float _riseDepth;
+    [SerializeField] private float riseDuration = 2.2f;
     private float _messageUntil;
     private Coroutine _shake;
     private IndirectSpriteActor _playerSprite;
 
-    protected override bool CanInteract => !_used;
+    protected override bool CanInteract => !_used && _risen;
 
     protected override string PromptText
     {
@@ -48,7 +53,7 @@ public class StageDoor : Interaction
 
     private void Awake()
     {
-        if (modelPrefab == null)
+        if (placedModel == null && modelPrefab == null)
         {
             enabled = false;
             return;
@@ -62,7 +67,7 @@ public class StageDoor : Interaction
 
     private void Build(GameObject modelPrefab)
     {
-        _model = Instantiate(modelPrefab, transform).transform;
+        _model = placedModel != null ? placedModel : Instantiate(modelPrefab, transform).transform;
         _model.localPosition = Vector3.zero;
         _model.localRotation = Quaternion.identity;
 
@@ -91,6 +96,8 @@ public class StageDoor : Interaction
         _hinge.position = leafBounds.center - widthAxis * (width * 0.5f);
         foreach (Renderer r in leaf)
             r.transform.SetParent(_hinge, true);
+        _riseDepth = leafBounds.size.y + 0.15f;
+        _hinge.position += Vector3.down * _riseDepth;
 
         GameObject voidBox = GameObject.CreatePrimitive(PrimitiveType.Cube);
         voidBox.name = "Void";
@@ -135,6 +142,34 @@ public class StageDoor : Interaction
         if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0f);
         if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0f);
         return material;
+    }
+
+    protected override void Update()
+    {
+        base.Update();
+        if (_risen || _rising || _hinge == null)
+            return;
+
+        GameManager gm = GameManager.Instance;
+        if (gm != null && gm.IsStageCleared)
+            StartCoroutine(Rise());
+    }
+
+    private IEnumerator Rise()
+    {
+        _rising = true;
+        Vector3 start = _hinge.position;
+        Vector3 end = start + Vector3.up * _riseDepth;
+        for (float t = 0f; t < riseDuration; t += Time.deltaTime)
+        {
+            float k = Mathf.Clamp01(t / riseDuration);
+            k = 1f - (1f - k) * (1f - k);
+            _hinge.position = Vector3.Lerp(start, end, k);
+            yield return null;
+        }
+        _hinge.position = end;
+        _risen = true;
+        _rising = false;
     }
 
     protected override void Interact()
@@ -186,7 +221,7 @@ public class StageDoor : Interaction
         yield return new WaitForSeconds(0.45f);
 
         if (GameManager.Instance != null)
-            GameManager.Instance.LoadStage(string.IsNullOrEmpty(nextScene) ? GameManager.Instance.ResolveNextStage() : nextScene);
+            GameManager.Instance.AdvanceStage(nextScene);
     }
 
     private IEnumerator Shake(float duration)

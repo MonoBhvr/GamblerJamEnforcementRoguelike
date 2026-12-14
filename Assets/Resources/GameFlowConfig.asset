@@ -1,0 +1,148 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c0de5f1e0b4a7d9c3e5b7a9d1f3c52, type: 3}
+  m_Name: GameFlowConfig
+  m_EditorClassIdentifier: Assembly-CSharp::GameFlowConfig
+  titleScene: Title
+  stages:
+  - Stage01
+  - Stage02
+  - Stage03
+  - Stage04
+  - Stage05
+  - Stage06
+  - Stage07
+  - Stage08
+  - Stage09
+  - Stage10
+  - Stage11
+  enemyGrowthPerStage: 0.3
+  bosses:
+  - scene: Stage03
+    prefab: {fileID: 251696301099205343, guid: 00b34afa085286742bb548eb7e66f68a, type: 3}
+  - scene: Stage06
+    prefab: {fileID: 7348969655641936175, guid: f29063b5a87cd6e4a8254afe721031be, type: 3}
+  - scene: Stage09
+    prefab: {fileID: 5504107040719870652, guid: a34fc309946c4174a89fa702cdb2953a, type: 3}
+  - scene: Stage11
+    prefab: {fileID: 5840120029142384668, guid: e7b369508ce2cd646821723f36613c50, type: 3}
+  entries:
+  - character: {fileID: 11400000, guid: db13b5cffe2a4eb8b7920ff5ae911579, type: 2}
+    portraitSheet: {fileID: 2800000, guid: 213573a11e0d4bf7ab5ba30d2ffb2718, type: 3}
+    portraitRect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 64
+      height: 64
+    resonanceIcon: {fileID: -1677932571397299497, guid: f9acd31ef01f4a744b98bac47ffd4efc, type: 3}
+    accent: {r: 0.6275, g: 0.9412, b: 0.2824, a: 1}
+  - character: {fileID: 11400000, guid: a873fa45d9c74016ad4d0a732beaa94f, type: 2}
+    portraitSheet: {fileID: 2800000, guid: 97856caa26bc7bc4eacb481632ac0b3d, type: 3}
+    portraitRect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 64
+      height: 64
+    resonanceIcon: {fileID: -532611850910777259, guid: fe75fe67319208f4298c75ee7a53f953, type: 3}
+    accent: {r: 0.3451, g: 0.9098, b: 0.9725, a: 1}
+  - character: {fileID: 11400000, guid: 52a3ff6d980946ff91a7efd91fa3f9d6, type: 2}
+    portraitSheet: {fileID: 2800000, guid: bae84c14b6e445388985e8c776aba1da, type: 3}
+    portraitRect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 64
+      height: 64
+    resonanceIcon: {fileID: 674322139831472604, guid: d4960eced020c904c9b1fa2ce93ced2f, type: 3}
+    accent: {r: 0.9098, g: 0.4706, b: 0.0941, a: 1}
+  - character: {fileID: 11400000, guid: 95cdda20286e4c76bc36c70c254e10c0, type: 2}
+    portraitSheet: {fileID: 2800000, guid: 6510ca22eb534c68bfea84fefd0d3bfd, type: 3}
+    portraitRect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 64
+      height: 64
+    resonanceIcon: {fileID: -2201420590011333387, guid: 5a4a6ee25433fa34a8a534c9c65ddef9, type: 3}
+    accent: {r: 0.9412, g: 0.9098, b: 0.3137, a: 1}
+  - character: {fileID: 11400000, guid: dacd5026e5ad4c7296df47271f483266, type: 2}
+    portraitSheet: {fileID: 2800000, guid: 6510ca22eb534c68bfea84fefd0d3bfd, type: 3}
+    portraitRect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 64
+      height: 64
+    resonanceIcon: {fileID: -6637572333143299434, guid: 3e332687738b92c429f162e81ab3bdf4, type: 3}
+    accent: {r: 0.3765, g: 0.8471, b: 0.9412, a: 1}
+  - character: {fileID: 11400000, guid: 416c39e1f18c4946b51adf4543c2baf2, type: 2}
+    portraitSheet: {fileID: 2800000, guid: 6510ca22eb534c68bfea84fefd0d3bfd, type: 3}
+    portraitRect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 64
+      height: 64
+    resonanceIcon: {fileID: 4018755199164612850, guid: 6a5852f53263e804593ec9589f5f9d35, type: 3}
+    accent: {r: 0.5882, g: 0.2745, b: 0.6667, a: 1}
+  - character: {fileID: 11400000, guid: 71cbf654570b48429a74c101070471bc, type: 2}
+    portraitSheet: {fileID: 2800000, guid: 6510ca22eb534c68bfea84fefd0d3bfd, type: 3}
+    portraitRect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 64
+      height: 64
+    resonanceIcon: {fileID: -6676080623881507305, guid: 43432f5ba971b7f438bdd9835cb4f998, type: 3}
+    accent: {r: 0.9725, g: 0.4078, b: 0.6275, a: 1}
+  - character: {fileID: 11400000, guid: c067740334d0442ab56795007e949725, type: 2}
+    portraitSheet: {fileID: 2800000, guid: 6510ca22eb534c68bfea84fefd0d3bfd, type: 3}
+    portraitRect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 64
+      height: 64
+    resonanceIcon: {fileID: 7379224201988017728, guid: 40d283df8c97c014a8ab579424ff1149, type: 3}
+    accent: {r: 0.6275, g: 0.0627, b: 0.1882, a: 1}
+  - character: {fileID: 11400000, guid: 7a12a1ed0b03440caadca903fc223afc, type: 2}
+    portraitSheet: {fileID: 2800000, guid: 6510ca22eb534c68bfea84fefd0d3bfd, type: 3}
+    portraitRect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 64
+      height: 64
+    resonanceIcon: {fileID: -9156923346424451207, guid: b9fe0d5eb4aef7141a7d9b9e0498087f, type: 3}
+    accent: {r: 0.7843, g: 0.0627, b: 0.1882, a: 1}
+  - character: {fileID: 11400000, guid: d53fe916bef349cbb37eed0872f5bd65, type: 2}
+    portraitSheet: {fileID: 2800000, guid: 6510ca22eb534c68bfea84fefd0d3bfd, type: 3}
+    portraitRect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 64
+      height: 64
+    resonanceIcon: {fileID: 1353366113270795133, guid: 5b3d32dc4717bc4409d27d99932b8f96, type: 3}
+    accent: {r: 0.9098, g: 0.7216, b: 0.1569, a: 1}
+  - character: {fileID: 11400000, guid: 3f5607cfc3834c6ea10e242b7c756cf1, type: 2}
+    portraitSheet: {fileID: 2800000, guid: 6510ca22eb534c68bfea84fefd0d3bfd, type: 3}
+    portraitRect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 64
+      height: 64
+    resonanceIcon: {fileID: -1850166491201446018, guid: 2d3e5b7fb35909141ba56fcf925d9313, type: 3}
+    accent: {r: 0.8157, g: 0.6902, b: 0.5647, a: 1}

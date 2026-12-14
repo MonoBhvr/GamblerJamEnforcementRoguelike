@@ -19,6 +19,7 @@ namespace Enforcement.LayeredTerrain
         public int rows;
         public int count;
         public int seed;
+        public bool flipVariation;
         public bool smooth;
         public float alphaCutoff = 0.5f;
 
@@ -123,6 +124,7 @@ namespace Enforcement.LayeredTerrain
                 rows = rows,
                 count = sources.Count,
                 seed = Mathf.Max(0, settings.seed),
+                flipVariation = settings.flipVariation,
                 smooth = settings.smooth,
                 alphaCutoff = settings.alphaCutoff,
                 pixels = pixels,
@@ -226,9 +228,9 @@ namespace Enforcement.LayeredTerrain
             int index = (int)(hash % (uint)count);
             int column = index % columns;
             int row = index / columns;
-            if ((hash & 1u) != 0u)
+            if (flipVariation && (hash & 1u) != 0u)
                 fx = 1f - fx;
-            if ((hash & 2u) != 0u)
+            if (flipVariation && (hash & 2u) != 0u)
                 fy = 1f - fy;
             int x = Mathf.Clamp(column * cell + Mathf.Clamp(Mathf.FloorToInt(fx * cell), 0, cell - 1), 0, width - 1);
             int y = Mathf.Clamp(row * cell + Mathf.Clamp(Mathf.FloorToInt(fy * cell), 0, cell - 1), 0, height - 1);

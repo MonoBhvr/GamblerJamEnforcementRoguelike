@@ -26,7 +26,12 @@ public class CharacterManager : MonoBehaviour
         }
 
         Instance = this;
-        if (characters.Count > 0) _currentIndex = Mathf.Clamp(startIndex, 0, characters.Count - 1);
+        if (characters.Count > 0)
+        {
+            _currentIndex = Mathf.Clamp(startIndex, 0, characters.Count - 1);
+            int selected = characters.IndexOf(GameFlow.SelectedCharacter);
+            if (selected >= 0) _currentIndex = selected;
+        }
     }
 
     private void OnDestroy()
@@ -37,15 +42,6 @@ public class CharacterManager : MonoBehaviour
     private void Start()
     {
         ApplyCurrent();
-    }
-
-    private void Update()
-    {
-        int count = Mathf.Min(characters.Count, 9);
-        for (int i = 0; i < count; i++)
-        {
-            if (Input.GetKeyDown(KeyCode.Alpha1 + i)) SelectCharacter(i);
-        }
     }
 
     public bool SelectCharacter(int index)

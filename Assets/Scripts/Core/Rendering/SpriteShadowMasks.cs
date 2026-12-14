@@ -75,6 +75,9 @@ internal sealed class SpriteShadowMasks
             }
         }
 
+        if ((clip.flags & SpriteClipFlags.FlipByFacing) != 0)
+            flip = math.dot(facing, cameraRightXZ) < 0f;
+
         int frames = math.max(1, clip.frameCount);
         int raw = (int)math.floor(math.max(0f, time - stateStart) * speed * clip.fps);
         int frame = (clip.flags & SpriteClipFlags.Loop) != 0 ? raw % frames : math.min(raw, frames - 1);

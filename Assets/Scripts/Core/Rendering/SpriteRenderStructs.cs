@@ -8,7 +8,8 @@ public enum SpriteClipFlags
 {
     Loop = 1,
     Directional = 2,
-    MirrorLeft = 4
+    MirrorLeft = 4,
+    FlipByFacing = 8
 }
 
 [Serializable]
